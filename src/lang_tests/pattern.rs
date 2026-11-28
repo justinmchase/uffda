@@ -651,7 +651,7 @@ fn pattern_lang_reference() {
 }
 
 #[test]
-// req:pattern-language-syntax-003
+// req:pattern-language-syntax-003 req:pattern-language-syntax-013
 fn pattern_lang_escaped_reference() {
     clean(
         PATTERN_LANG,
@@ -659,6 +659,28 @@ fn pattern_lang_escaped_reference() {
         json!("@any"),
         InputMode::Scalar,
         reference("any"),
+    );
+}
+
+#[test]
+// req:pattern-language-syntax-013
+fn pattern_lang_brand() {
+    clean(
+        PATTERN_LANG,
+        "PatternLang",
+        json!("@Id"),
+        InputMode::Scalar,
+        json!({"kind": "brand", "symbol": "Id"}),
+    );
+    clean(
+        PATTERN_LANG,
+        "PatternLang",
+        json!("string & @Id"),
+        InputMode::Scalar,
+        json!({
+            "kind": "and",
+            "patterns": [ty("string"), {"kind": "brand", "symbol": "Id"}]
+        }),
     );
 }
 
@@ -1397,7 +1419,7 @@ fn resolve_names_a_reference() {
 }
 
 #[test]
-// req:cli-bootstrap-037 req:pattern-language-syntax-003
+// req:cli-bootstrap-037 req:pattern-language-syntax-003 req:pattern-language-syntax-013
 fn resolve_escaped_identifier() {
     clean(
         RESOLVE,

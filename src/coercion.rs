@@ -46,7 +46,7 @@ pub fn truthy(value: Value<'_>) -> bool {
         | Value::Iterable(_)
         | Value::InputSource(_)
         | Value::Match(_) => true,
-        Value::Located(_) => unreachable!("wrappers cannot contain wrappers"),
+        Value::Located(_) | Value::Branded(_) => unreachable!("wrappers cannot contain wrappers"),
     }
 }
 
@@ -82,7 +82,7 @@ pub fn string_text(value: Value<'_>) -> Result<RuntimeString, StringCoercionErro
         | Value::Iterable(_)
         | Value::InputSource(_)
         | Value::Match(_) => Err(StringCoercionError::CompositeConversion),
-        Value::Located(_) => unreachable!("wrappers cannot contain wrappers"),
+        Value::Located(_) | Value::Branded(_) => unreachable!("wrappers cannot contain wrappers"),
     }
 }
 

@@ -7,6 +7,7 @@ import "./pattern.uff" Pattern;
 import "../editor/editor.uff" Highlight NameReference Documentation;
 
 export Resolve;
+export Brand;
 
 rule ReservedKeyword =
   | "and"
@@ -84,3 +85,13 @@ rule Resolve =
     args: (flat (coalesce a []))
   }
 ;
+
+# `@Id` is a brand check. `@any` stays an escaped rule reference because `any`
+# is reserved: BrandName fails, and ResolveName's escaped arm still matches.
+[Documentation {
+  description: "The name of a brand, written after `@`.",
+  error: "Expected an identifier after `@`, as in `@Id`."
+}]
+rule BrandName = not ReservedKeyword & IdToken;
+
+rule Brand = "@" n:BrandName -> { kind: "brand", symbol: n };

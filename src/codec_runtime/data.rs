@@ -380,7 +380,9 @@ impl DataDocument {
                         Value::Iterable(_) | Value::InputSource(_) | Value::Match(_) => {
                             return Err(error("execution values cannot be encoded"));
                         }
-                        Value::Located(_) => unreachable!("raw values are not wrapped"),
+                        Value::Located(_) | Value::Branded(_) => {
+                            unreachable!("raw values are not wrapped")
+                        }
                     }
                 }
                 Work::Literal(node) => node,

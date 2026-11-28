@@ -42,8 +42,9 @@ resolution, or expression evaluation.
 The grammar MUST be able to express the following pattern families:
 
 - primitive matchers, including `any`, `end`, `ok`, `fail`, bare literal
-  equality, reserved type keywords, Unicode property classes, membership
-  (`in[...]`), and `variable`; `between`, and `quantifier`;
+  equality, reserved type keywords, brand checks (`@Identifier`), Unicode
+  property classes, membership (`in[...]`), and `variable`; `between`, and
+  `quantifier`;
 - traversal and delegation forms, including `into`, `over`, `pipeline`, and
   `resolve`;
 - boundary and lookaround forms, including `lookahead`;
@@ -225,6 +226,18 @@ value]` pair in `name`.
 - `ope`, `sneak`, and `until` MUST be reserved keywords: they MUST NOT be
   accepted as bare rule-reference identifiers. Rules with those names remain
   referenceable as `@ope`, `@sneak`, and `@until`.
+
+## Brand patterns
+
+- `@Identifier` MUST normalize to `{ kind: "brand", symbol: Identifier }` when
+  `Identifier` is not a pattern reserved word. The symbol is the global
+  registry key of that identifier. The pattern checks for a
+  [brand](../../runtime/brands.spec.md); it does not parse or validate text and
+  it does not attach the brand.
+- `@` followed by a pattern reserved word MUST remain an escaped rule
+  reference, including `@any`, `@skip`, `@ope`, `@sneak`, and `@until`. That
+  spelling is not a brand pattern.
+- `@` that is not followed by an identifier MUST fail.
 
 ## Recovery points
 

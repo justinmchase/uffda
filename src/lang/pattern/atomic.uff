@@ -1,11 +1,12 @@
 # Atomic is Atoms | Literals | Resolve | Structure | Switch.
 import "./atoms.uff" Atoms;
 import "./literals.uff" Literals;
-import "./resolve.uff" Resolve;
+import "./resolve.uff" Resolve Brand;
 import "./structure.uff" Structure;
 import "./switch.uff" Switch;
 
 export rule Atomic =
+  | Brand
   | Atoms
   | Literals
   | Resolve

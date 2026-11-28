@@ -114,3 +114,4 @@ Each runtime subtopic should define:
 - [runtime rule metadata](./runtime/rule-metadata.spec.md)
 - [runtime value metadata](./runtime/value-metadata.spec.md)
 - [runtime value provenance](./runtime/value-provenance.spec.md) (proposed)
+- [value brands](./runtime/brands.spec.md)

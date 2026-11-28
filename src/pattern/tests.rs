@@ -2729,6 +2729,29 @@ fn assert_item(
     });
 }
 
+fn brand_match<'gc>(
+    mc: &uffda_heap::Mutation<'gc>,
+    environment: Environment<'gc>,
+    pattern: Pattern,
+    input: Vec<Value<'gc>>,
+) -> (MatchKind, usize, bool, RuntimeType, Option<String>) {
+    let mut execution = PatternExecution::new(mc, pattern, input, environment);
+    while !execution.step(mc).unwrap() {}
+    let result = execution.result().unwrap();
+    let text = match result.value.raw() {
+        Value::String(text) => Some(text.to_utf8().unwrap()),
+        Value::Number(number) => Some(number.to_string()),
+        _ => None,
+    };
+    (
+        result.kind,
+        result.end,
+        result.value.has_brand("Id"),
+        result.value.runtime_type(),
+        text,
+    )
+}
+
 fn item_text(value: Value<'_>) -> String {
     match value.raw() {
         Value::Undefined => "undefined".into(),
@@ -2752,4 +2775,48 @@ fn deeply_nested_literal_sources_are_dropped_without_host_recursion() {
         value = serde_json::Value::Array(vec![value]);
     }
     assert_eq!(run(literal(value), vec![42.0]), (MatchKind::Fail, 0));
+}
+
+#[test]
+// req:brand-001
+fn brand_pattern_checks_an_existing_symbol_and_does_not_parse_text() {
+    uffda_heap::rootless_mutate(|mc| {
+        let environment = Environment::new(mc, None, vec![]);
+        let run = |pattern, input| brand_match(mc, environment, pattern, input);
+        let brand = || Pattern::Brand {
+            symbol: "Id".into(),
+        };
+        let both = || Pattern::And {
+            patterns: vec![
+                Pattern::Type {
+                    expected: RuntimeType::String,
+                },
+                brand(),
+            ],
+        };
+        let text = Value::string(mc, "not-an-id").with_brand(mc, "Id");
+        let matched = run(brand(), vec![text]);
+        assert_eq!(matched.0, MatchKind::Ok);
+        assert_eq!(matched.1, 1);
+        assert!(matched.2);
+        assert_eq!(matched.4.as_deref(), Some("not-an-id"));
+        let plain = run(brand(), vec![Value::string(mc, "not-an-id")]);
+        assert_eq!(plain.0, MatchKind::Fail);
+        assert_eq!(plain.1, 0);
+        assert!(!plain.2);
+        let empty = run(brand(), vec![]);
+        assert_eq!(empty.0, MatchKind::Fail);
+        assert_eq!(empty.1, 0);
+        let number = Value::Number(7.0).with_brand(mc, "Id");
+        let branded_number = run(brand(), vec![number]);
+        assert_eq!(branded_number.0, MatchKind::Ok);
+        assert!(branded_number.2);
+        assert_eq!(branded_number.3, RuntimeType::Number);
+        assert_eq!(run(both(), vec![text]).0, MatchKind::Ok);
+        assert_eq!(run(both(), vec![number]).0, MatchKind::Fail);
+        assert_eq!(
+            run(both(), vec![Value::string(mc, "not-an-id")]).0,
+            MatchKind::Fail
+        );
+    });
 }

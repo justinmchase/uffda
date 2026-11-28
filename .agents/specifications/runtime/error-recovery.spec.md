@@ -280,9 +280,11 @@ never hard-codes them.
   works in characters. Uffda layers match arbitrary values, and editor tooling
   must derive its behavior from the grammar; a declared recovery point keeps
   recovery visible, reviewable, and layer-agnostic.
-- **A pattern, not a decorator.** Decorators are metadata-only by contract; a
-  pattern composes anywhere (inside a rule body, a repetition, a pipeline stage)
-  and needs no new declaration machinery.
+- **A pattern, not a decorator.** Decorators do not change which inputs match
+  (they may only attach a brand, as
+  [value brands](./brands.spec.md#decorator-branding) specifies); a pattern
+  composes anywhere (inside a rule body, a repetition, a pipeline stage) and
+  needs no new declaration machinery.
 - **An `Ok`, not a new match kind.** A new kind would force every pattern,
   walker, and consumer to handle it, although every composite already knows what
   to do with a success. A compositional flag is enough for the choices that must

@@ -182,7 +182,9 @@ pub fn uffda_output(value: Value<'_>) -> Result<String, OutputError> {
                 Value::Match(_) => return Err(unsupported_display("match scopes")),
                 Value::Declaration(_) => return Err(unsupported_display("declarations")),
                 Value::Symbol(_) => return Err(unsupported_display("Symbol values")),
-                Value::Located(_) => unreachable!("raw values are not wrapped"),
+                Value::Located(_) | Value::Branded(_) => {
+                    unreachable!("raw values are not wrapped")
+                }
             },
         }
     }
@@ -411,7 +413,9 @@ pub fn operation_output(value: Value<'_>, json: bool) -> Result<String, OutputEr
                     }
                     output.push('{');
                 }
-                Value::Located(_) => unreachable!("raw values are not wrapped"),
+                Value::Located(_) | Value::Branded(_) => {
+                    unreachable!("raw values are not wrapped")
+                }
             },
         }
     }

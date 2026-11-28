@@ -421,4 +421,5 @@ Statements = (ope Statement sneak by until ";" ";")* end;
 ```
 
 `ope`, `sneak`, and `until` are reserved; use `@ope`, `@sneak`, or `@until` to
-reference rules with those names.
+reference rules with those names. `@Id`, where `Id` is not a reserved word, is
+a brand pattern, not a rule reference.
