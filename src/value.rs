@@ -105,6 +105,18 @@ pub enum Value<'gc> {
     Iterable(Gc<'gc, RefLock<IterableState<'gc>>>),
     Match(Gc<'gc, crate::pattern::PatternMatch<'gc>>),
     Located(Gc<'gc, crate::provenance::Located<'gc>>),
+    /// Nominal brand symbols around an inner value. The inner value is never
+    /// itself branded; provenance may still wrap the raw content.
+    Branded(Gc<'gc, Branded<'gc>>),
+}
+
+/// A value plus the global registry symbols branded onto it.
+#[derive(Collect)]
+#[collect(no_drop)]
+pub struct Branded<'gc> {
+    pub inner: Value<'gc>,
+    #[collect(require_static)]
+    pub symbols: Vec<RuntimeString>,
 }
 
 #[derive(Collect)]
@@ -154,8 +166,36 @@ impl<'gc> Value<'gc> {
             Self::Bytes(_) | Self::Iterable(_) | Self::Match(_) | Self::InputSource(_) => {
                 RuntimeType::Object
             }
-            Self::Located(_) => unreachable!("wrappers cannot contain wrappers"),
+            Self::Located(_) | Self::Branded(_) => unreachable!("wrappers cannot contain wrappers"),
         }
+    }
+
+    pub fn has_brand(self, name: &str) -> bool {
+        match self {
+            Self::Branded(value) => value.symbols.iter().any(|symbol| symbol == name),
+            _ => false,
+        }
+    }
+
+    /// True when this value is the symbol `name`, or already carries it as a brand.
+    pub fn matches_brand(self, name: &str) -> bool {
+        self.has_brand(name) || matches!(self.raw(), Self::Symbol(symbol) if *symbol == name)
+    }
+
+    /// Returns this value with `name` attached. An existing attachment of the
+    /// same symbol is the same value. A new symbol copies the brand set already
+    /// carried.
+    pub fn with_brand(self, mc: &Mutation<'gc>, name: impl Into<RuntimeString>) -> Self {
+        let name = name.into();
+        let (inner, mut symbols) = match self {
+            Self::Branded(value) => (value.inner, value.symbols.clone()),
+            other => (other, Vec::new()),
+        };
+        if symbols.iter().any(|symbol| symbol == &name) {
+            return self;
+        }
+        symbols.push(name);
+        Self::Branded(Gc::new(mc, Branded { inner, symbols }))
     }
 
     pub fn string(mc: &Mutation<'gc>, value: impl Into<RuntimeString>) -> Self {

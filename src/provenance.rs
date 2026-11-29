@@ -27,6 +27,7 @@ pub struct Located<'gc> {
 impl<'gc> Value<'gc> {
     pub fn raw(self) -> Self {
         match self {
+            Self::Branded(value) => value.inner.raw(),
             Self::Located(value) => value.raw,
             value => value,
         }
@@ -34,35 +35,59 @@ impl<'gc> Value<'gc> {
 
     pub fn origin(self) -> Option<Origin> {
         match self {
+            Self::Branded(value) => value.inner.origin(),
             Self::Located(value) => Some(value.origin),
             _ => None,
         }
     }
 
     pub fn wrap(self, mc: &Mutation<'gc>, origin: Origin) -> Self {
-        if matches!(self, Self::Located(_)) {
-            self
-        } else {
-            Self::Located(Gc::new(
+        match self {
+            Self::Located(_) => self,
+            Self::Branded(branded) => {
+                let inner = branded.inner.wrap(mc, origin);
+                if matches!(
+                    (branded.inner, inner),
+                    (Self::Located(before), Self::Located(after)) if Gc::ptr_eq(before, after)
+                ) {
+                    self
+                } else {
+                    Self::Branded(Gc::new(
+                        mc,
+                        crate::value::Branded {
+                            inner,
+                            symbols: branded.symbols.clone(),
+                        },
+                    ))
+                }
+            }
+            value => Self::Located(Gc::new(
                 mc,
                 Located {
-                    raw: self,
+                    raw: value,
                     origin,
                     chars: vec![],
                 },
-            ))
+            )),
         }
     }
 
     pub fn same_wrapper(self, other: Self) -> bool {
-        match (self, other) {
+        match (self.without_brands(), other.without_brands()) {
             (Self::Located(left), Self::Located(right)) => Gc::ptr_eq(left, right),
             _ => false,
         }
     }
 
+    fn without_brands(self) -> Self {
+        match self {
+            Self::Branded(value) => value.inner,
+            value => value,
+        }
+    }
+
     pub fn char_origin(self, index: usize) -> Option<Origin> {
-        let Self::Located(value) = self else {
+        let Self::Located(value) = self.without_brands() else {
             return None;
         };
         let Self::String(text) = value.raw else {
@@ -96,6 +121,22 @@ impl<'gc> Value<'gc> {
     }
 
     pub fn wrap_root(self, mc: &Mutation<'gc>) -> Self {
+        if let Self::Branded(branded) = self {
+            let inner = branded.inner.wrap_root(mc);
+            if matches!(
+                (branded.inner, inner),
+                (Self::Located(before), Self::Located(after)) if Gc::ptr_eq(before, after)
+            ) {
+                return self;
+            }
+            return Self::Branded(Gc::new(
+                mc,
+                crate::value::Branded {
+                    inner,
+                    symbols: branded.symbols.clone(),
+                },
+            ));
+        }
         if matches!(self, Self::Located(_)) {
             return self;
         }

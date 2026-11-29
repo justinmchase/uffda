@@ -37,9 +37,13 @@ and
 
 ## Boundary (non-goal for this chapter)
 
-- Decorator invocation MUST NOT alter the pattern or expression semantics of the
-  declaration it decorates. A decorator contributes data only; it MUST NOT
-  replace, wrap, or transform matching behavior.
+- Decorator invocation MUST NOT alter which inputs match or what raw value a
+  declaration produces. A decorator contributes data only; it MUST NOT replace,
+  wrap, or transform matching behavior.
+- A decorator whose result is a global registry symbol is the exception in
+  [decorator branding](./brands.spec.md#decorator-branding): on a successful
+  rule match, that symbol is attached to the matched value. The raw value and
+  the match outcome stay the same.
 - A future, separate mechanism MAY define declaration-rewriting decorators (for
   example, an optimizer that substitutes a rule's pattern). That is explicitly
   out of scope here and MUST NOT be conflated with this chapter's metadata-only
@@ -187,12 +191,12 @@ and
   check: a decorator that references `this.metadata` can never observe output
   that does not yet exist, so no runaway or nondeterministic-ordering hazard can
   arise from any decorator applied anywhere in a declaration's attribute list.
-- **Metadata-only boundary.** Keeping decorators unable to change matching
-  behavior means a rule's observable results never depend on which decorators
-  were applied, which keeps this chapter's correctness reasoning simple:
-  metadata can be added, removed, or reordered without ever changing what a
-  grammar accepts. A rewriting mechanism, if pursued later, needs its own
-  chapter and its own correctness argument.
+- **Metadata-only boundary.** Keeping decorators unable to change which inputs
+  match means a grammar accepts the same inputs with or without them. The one
+  observable difference is a brand attached when a decorator's result is a
+  symbol, specified in [value brands](./brands.spec.md#decorator-branding). That
+  does not change the raw value. A rewriting mechanism, if pursued later, needs
+  its own chapter and its own correctness argument.
 
 ## Failure surface
 

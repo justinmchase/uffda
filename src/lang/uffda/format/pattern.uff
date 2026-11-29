@@ -585,7 +585,7 @@ rule ReservedName =
 ;
 
 rule ResolveName =
-  | (n:ReservedName -> (join ["@" n] ""))
+  | (n:ReservedName -> (join ["\\" n] ""))
   | string
 ;
 
@@ -665,6 +665,7 @@ rule PatternAtom =
   | ((object & AstKind<"fail">) -> "fail")
   | ((object & AstKind<"equal"> & { value: ValueSourceText as v }) -> v)
   | ((object & AstKind<"type"> & { type: string as t }) -> t)
+  | ((object & AstKind<"brand"> & { symbol: string as s }) -> (join ["@" s] ""))
   | (
     (object & AstKind<"character"> & { characterClass: string as c })
     -> (join ["\\c" c] "")

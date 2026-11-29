@@ -15,8 +15,8 @@ Preconditions:
 Expected behavior:
 
 - A reference MUST project a `resolve` node naming its target, and its arguments
-  MUST project nested pattern nodes. An escaped identifier MUST allow a keyword
-  as a reference name.
+  MUST project nested pattern nodes. A backslash-escaped identifier, as in
+  `\any`, MUST allow a keyword as a reference name.
 - A capture MUST project a variable binding node.
 - Postfix repetition MUST preserve its bounds.
 - Membership and `between` MUST project collection and ordered-range nodes.

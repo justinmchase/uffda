@@ -104,3 +104,11 @@ construct the same values as the authored grammar plus fixed construction,
 including lossless UTF-16 strings and native payload validation. The authored
 grammar remains the syntax and source-diagnostic oracle; native parse failures
 MUST include a byte position.
+
+## Brands are not codec data
+
+A [brand](../runtime/brands.spec.md) is not a native value and MUST NOT be
+written as a tag, a property, or a metadata header. Encoding a branded value
+MUST write the raw value and MUST omit every brand. Decoding MUST produce that
+raw value with no brands. A later brand or type pattern MAY attach brands
+again. This does not add a codec tag.

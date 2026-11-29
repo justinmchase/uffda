@@ -13,6 +13,7 @@ pub enum NativeGlobal {
     Add,
     At,
     Base58,
+    Brand,
     Coalesce,
     Compare,
     Eq,
@@ -54,6 +55,7 @@ pub const GLOBALS: &[(&str, NativeGlobal)] = &[
     ("add", NativeGlobal::Add),
     ("at", NativeGlobal::At),
     ("base58", NativeGlobal::Base58),
+    ("brand", NativeGlobal::Brand),
     ("coalesce", NativeGlobal::Coalesce),
     ("compare", NativeGlobal::Compare),
     ("eq", NativeGlobal::Eq),
@@ -130,8 +132,8 @@ impl NativeGlobal {
             Base58 | Enumerate | Format | FromCodec | FromEntries | Id | Int | Iterable | Json
             | Length | Not | Sha256 | Symbol | ToCodec | ToSet => 1,
             Reduce | Scan | Slice | When => 3,
-            Add | At | Compare | Eq | Filter | Flat | Gt | Gte | Has | Join | Last | Lt | Lte
-            | Map | One | Pluck | Sub => 2,
+            Add | At | Brand | Compare | Eq | Filter | Flat | Gt | Gte | Has | Join | Last | Lt
+            | Lte | Map | One | Pluck | Sub => 2,
         }
     }
 
@@ -162,6 +164,7 @@ impl NativeGlobal {
         const ADD: &[GlobalParameter] = &[p("left"), p("right")];
         const AT: &[GlobalParameter] = &[p("value"), p("index")];
         const BASE58: &[GlobalParameter] = &[p("bytes")];
+        const BRAND: &[GlobalParameter] = &[p("value"), p("symbol")];
         const COALESCE: &[GlobalParameter] = &[rest("values")];
         const COMPARE: &[GlobalParameter] = &[p("left"), p("right")];
         const ENUMERATE: &[GlobalParameter] = &[p("self")];
@@ -217,6 +220,10 @@ impl NativeGlobal {
             Base58 => GlobalMetadata {
                 description: "Base58 (Bitcoin alphabet) encoding of bytes.",
                 parameters: BASE58,
+            },
+            Brand => GlobalMetadata {
+                description: "Returns the same value with a global registry symbol attached as a brand.",
+                parameters: BRAND,
             },
             Coalesce => GlobalMetadata {
                 description: "The first argument that is neither null nor undefined.",
@@ -863,6 +870,15 @@ pub fn invoke<'gc>(
     let arg = |i: usize| args.get(i).copied().unwrap_or(Value::Undefined);
     let result = match global {
         Id => arg(0),
+        Brand => {
+            if args.len() != 2 {
+                return Err(error("brand expects exactly two arguments"));
+            }
+            let Value::Symbol(name) = arg(1).raw() else {
+                return Err(error("brand expects a symbol"));
+            };
+            arg(0).with_brand(mc, (*name).clone())
+        }
         Pack => Value::array(mc, args),
         Add => Value::Number(number(arg(0))? + number(arg(1))?),
         Sub => Value::Number(number(arg(0))? - number(arg(1))?),
@@ -1394,7 +1410,7 @@ pub fn json_text(value: Value<'_>) -> Result<Option<String>, EvaluationError> {
                     }
                     out.push('{');
                 }
-                Value::Located(_) => unreachable!(),
+                Value::Located(_) | Value::Branded(_) => unreachable!(),
             },
         }
     }

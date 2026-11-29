@@ -22,6 +22,7 @@ Each runtime pattern subtopic should define:
 - [and pattern](./runtime/and.spec.md)
 - [any pattern](./runtime/any.spec.md)
 - [between pattern](./runtime/between.spec.md)
+- [brand pattern](./runtime/brand.spec.md)
 - [character pattern](./runtime/character.spec.md)
 - [end pattern](./runtime/end.spec.md)
 - [equal pattern](./runtime/equal.spec.md)

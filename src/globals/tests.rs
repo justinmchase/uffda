@@ -461,10 +461,10 @@ fn native_callable_own_fields_match_all_typescript_names_and_arities() {
         "../../tests/rust/globals-surface-fixtures.json"
     ))
     .unwrap();
-    assert_eq!(GLOBALS.len(), fixtures.len() + 2);
+    assert_eq!(GLOBALS.len(), fixtures.len() + 3);
     let actual_names = GLOBALS
         .iter()
-        .filter(|(name, _)| !matches!(*name, "to_codec" | "from_codec"))
+        .filter(|(name, _)| !matches!(*name, "to_codec" | "from_codec" | "brand"))
         .map(|(name, _)| name.to_string())
         .collect::<std::collections::HashSet<_>>();
     let expected_names = fixtures
@@ -859,7 +859,7 @@ fn enumeration_handles_objects_scalars_and_shared_iterator_exhaustion() {
 #[test]
 // req:expressions-runtime-005 req:expressions-runtime-007 req:cli-exec-001
 fn globals_are_first_class_shadowable_and_echo_is_cli_only() {
-    assert_eq!(GLOBALS.len(), 38);
+    assert_eq!(GLOBALS.len(), 39);
     let mut evaluation = Evaluation::with_environment(call("add", vec![]), |mc| {
         Environment::new(mc, None, vec![("add".into(), Value::Undefined)])
     });
@@ -3979,4 +3979,82 @@ fn scan_yields_running_accumulators_without_starting_early() {
             .unwrap(),
         "7998000"
     );
+}
+
+#[test]
+// req:standard-library-004 req:data-codec-009
+fn brand_attaches_a_symbol_and_the_codec_drops_it() {
+    let global = lookup("brand").unwrap();
+    assert_eq!(global.arity(), 2);
+    assert_eq!(
+        global
+            .metadata()
+            .parameters
+            .iter()
+            .map(|parameter| parameter.name)
+            .collect::<Vec<_>>(),
+        ["value", "symbol"]
+    );
+    rootless_mutate(|mc| {
+        let origin = Origin { start: 0, end: 0 };
+        let call = |global, args| match invoke(mc, global, args, origin).unwrap() {
+            NativeResult::Value(value) => value,
+            _ => panic!("expected immediate value"),
+        };
+        let symbol = Value::Symbol(uffda_heap::Gc::new(mc, "Id".into()));
+        let text = Value::string(mc, "not-an-id");
+        let branded = call(NativeGlobal::Brand, vec![text, symbol]);
+        assert_eq!(branded.runtime_type(), RuntimeType::String);
+        assert!(branded.has_brand("Id"));
+        assert!(branded.strict_eq(text));
+        assert!(call(NativeGlobal::Id, vec![branded]).has_brand("Id"));
+        let again = call(NativeGlobal::Brand, vec![branded, symbol]);
+        assert!(again.has_brand("Id"));
+        let other = Value::Symbol(uffda_heap::Gc::new(mc, "Other".into()));
+        let both = call(NativeGlobal::Brand, vec![branded, other]);
+        assert!(both.has_brand("Id"));
+        assert!(both.has_brand("Other"));
+        assert!(!branded.has_brand("Other"));
+        let number = call(
+            NativeGlobal::Brand,
+            vec![
+                Value::Number(1.0),
+                Value::Symbol(uffda_heap::Gc::new(mc, "Id".into())),
+            ],
+        );
+        assert_eq!(number.runtime_type(), RuntimeType::Number);
+        assert!(number.has_brand("Id"));
+        let sum = call(NativeGlobal::Add, vec![number, Value::Number(2.0)]);
+        assert!(sum.strict_eq(Value::Number(3.0)));
+        assert!(!sum.has_brand("Id"));
+        let joined = call(
+            NativeGlobal::Join,
+            vec![
+                Value::array(mc, vec![branded, Value::string(mc, "!")]),
+                Value::string(mc, ""),
+            ],
+        );
+        assert!(joined.strict_eq(Value::string(mc, "not-an-id!")));
+        assert!(!joined.has_brand("Id"));
+        let encoded = call(NativeGlobal::ToCodec, vec![branded]);
+        let plain = call(NativeGlobal::ToCodec, vec![text]);
+        assert!(encoded.strict_eq(plain));
+        let Value::String(wire) = encoded.raw() else {
+            panic!("expected codec text")
+        };
+        assert_eq!(&*wire, "\"not-an-id\"");
+        let decoded = call(NativeGlobal::FromCodec, vec![encoded]);
+        assert!(decoded.strict_eq(text));
+        assert!(!decoded.has_brand("Id"));
+        assert!(invoke(mc, NativeGlobal::Brand, vec![text], origin).is_err());
+        assert!(
+            invoke(
+                mc,
+                NativeGlobal::Brand,
+                vec![text, Value::string(mc, "Id")],
+                origin
+            )
+            .is_err()
+        );
+    });
 }

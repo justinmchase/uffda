@@ -154,6 +154,10 @@ pub enum Pattern {
         #[serde(rename = "type")]
         expected: RuntimeType,
     },
+    /// Matches the named symbol, or any value that already carries that brand.
+    Brand {
+        symbol: String,
+    },
     Quantifier {
         pattern: Box<Self>,
         #[serde(default, deserialize_with = "deserialize_optional_native")]
@@ -200,6 +204,28 @@ pub enum Pattern {
         pattern: Box<Self>,
         skip: Box<Self>,
     },
+}
+
+fn branded_rule_value<'gc>(
+    mc: &Mutation<'gc>,
+    child: Gc<'gc, PatternMatch<'gc>>,
+    rule: Gc<'gc, crate::runtime::DeclarationMetadata<'gc>>,
+) -> Value<'gc> {
+    if child.kind == MatchKind::Fail || rule.member.kind != crate::resolver::graph::MemberKind::Rule
+    {
+        return child.value;
+    }
+    let Value::Object(metadata) = rule.metadata.raw() else {
+        return child.value;
+    };
+    metadata
+        .borrow()
+        .entries()
+        .iter()
+        .fold(child.value, |value, (_, entry)| match entry.raw() {
+            Value::Symbol(name) => value.with_brand(mc, (*name).clone()),
+            _ => value,
+        })
 }
 
 impl<'gc> PatternMatch<'gc> {
@@ -337,11 +363,12 @@ impl<'gc> PatternMatch<'gc> {
     ) -> Gc<'gc, Self> {
         let mut provenance = child.provenance.clone();
         provenance.rule_arguments = Some(Rc::from(arguments));
+        let value = branded_rule_value(mc, child, rule);
         Gc::new(
             mc,
             Self {
                 kind: child.kind,
-                value: child.value,
+                value,
                 start: child.start,
                 end: child.end,
                 environment: child.environment,
@@ -737,6 +764,7 @@ pub enum PatternKind {
     Into,
     Except,
     Type,
+    Brand,
     Quantifier,
     Over,
     Switch,
@@ -769,6 +797,7 @@ impl PatternKind {
             Self::Into => "into",
             Self::Except => "except",
             Self::Type => "type",
+            Self::Brand => "brand",
             Self::Quantifier => "quantifier",
             Self::Over => "over",
             Self::Switch => "switch",
@@ -912,6 +941,7 @@ enum PatternNode {
     Variable(Rc<str>, usize),
     Unary(Unary, usize),
     Type(RuntimeType),
+    Brand(Rc<str>),
     Quantifier(usize, Option<ValueSource>, Option<ValueSource>),
     Over(Vec<(RuntimeString, usize)>, Vec<OverRestNode>),
     Switch(Vec<(SwitchKey, usize)>, Option<usize>),
@@ -990,6 +1020,7 @@ impl PatternNode {
                 Unary::Except => PatternKind::Except,
             },
             Self::Type(_) => PatternKind::Type,
+            Self::Brand(_) => PatternKind::Brand,
             Self::Quantifier(_, _, _) => PatternKind::Quantifier,
             Self::Over(_, _) => PatternKind::Over,
             Self::Switch(_, _) => PatternKind::Switch,
@@ -1093,6 +1124,7 @@ impl PatternProgram {
                 | PatternNode::Includes(_)
                 | PatternNode::Between(_, _)
                 | PatternNode::Type(_)
+                | PatternNode::Brand(_)
                 | PatternNode::Character(_, _)
                 | PatternNode::Regexp(_, _) => {}
             }
@@ -1151,6 +1183,7 @@ impl PatternProgram {
                 Pattern::Into { pattern } => PatternNode::Unary(Unary::Into, child(*pattern)),
                 Pattern::Except { pattern } => PatternNode::Unary(Unary::Except, child(*pattern)),
                 Pattern::Type { expected } => PatternNode::Type(expected),
+                Pattern::Brand { symbol } => PatternNode::Brand(Rc::from(symbol)),
                 Pattern::Quantifier { pattern, min, max } => {
                     PatternNode::Quantifier(child(*pattern), min, max)
                 }
@@ -1408,6 +1441,7 @@ impl<'gc> PatternMatch<'gc> {
                     .map_or_else(|| "unbounded".into(), ValueSource::descriptor)
             ),
             PatternNode::Type(expected) => format!("type {expected}"),
+            PatternNode::Brand(symbol) => format!("brand {symbol}"),
             PatternNode::Character(class, _) => format!("character {class}"),
             PatternNode::Regexp(spec, _) => format!("regexp {spec:?}"),
             PatternNode::Resolve {
@@ -1425,6 +1459,7 @@ impl<'gc> PatternMatch<'gc> {
             | PatternNode::Includes(_)
             | PatternNode::Between(..)
             | PatternNode::Type(_)
+            | PatternNode::Brand(_)
             | PatternNode::Character(_, _)
             | PatternNode::Regexp(_, _) => Some(self.descriptor()),
             _ => None,
@@ -2645,6 +2680,17 @@ impl<'gc> PatternExecution<'gc> {
                             mc,
                             scope,
                             value.is_some_and(|value| value.runtime_type() == *expected),
+                            true,
+                            value.unwrap_or(Value::Undefined),
+                            vec![],
+                        );
+                    }
+                    PatternNode::Brand(symbol) => {
+                        let value = scope.input.get(scope.position).copied();
+                        self.set(
+                            mc,
+                            scope,
+                            value.is_some_and(|value| value.matches_brand(symbol)),
                             true,
                             value.unwrap_or(Value::Undefined),
                             vec![],

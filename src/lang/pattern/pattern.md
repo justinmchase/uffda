@@ -420,5 +420,7 @@ to, but not including, `T`:
 Statements = (ope Statement sneak by until ";" ";")* end;
 ```
 
-`ope`, `sneak`, and `until` are reserved; use `@ope`, `@sneak`, or `@until` to
-reference rules with those names.
+`ope`, `sneak`, and `until` are reserved; use `\ope`, `\sneak`, or `\until` to
+reference rules with those names. `@Id` is a brand pattern: it matches the
+symbol `Id` or a value that already carries that brand, and it is not a rule
+reference. `@any` is that brand pattern for `any`.

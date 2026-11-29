@@ -7,6 +7,7 @@ import "./pattern.uff" Pattern;
 import "../editor/editor.uff" Highlight NameReference Documentation;
 
 export Resolve;
+export Brand;
 
 rule ReservedKeyword =
   | "and"
@@ -49,7 +50,12 @@ rule ReservedKeyword =
   | "variable"
 ;
 
-rule EscapedIdentifierToken = "@" n:IdToken -> n;
+# A backslash escapes a rule name, including a reserved word: `\any`.
+[Documentation {
+  description: "Escapes a rule name, including a reserved word.",
+  error: "Expected an identifier after `\\`, as in `\\any`."
+}]
+rule EscapedIdentifierToken = "\\" n:IdToken -> n;
 
 [NameReference { kinds: ["rule"] }]
 [Highlight { role: "type" }]
@@ -84,3 +90,13 @@ rule Resolve =
     args: (flat (coalesce a []))
   }
 ;
+
+# `@Name` is a brand check for the symbol Name or a value that carries it.
+# Reserved rule names are referenced with a backslash, as in `\any`.
+[Documentation {
+  description: "The name of a brand, written after `@`.",
+  error: "Expected an identifier after `@`, as in `@Id`."
+}]
+rule BrandName = IdToken;
+
+rule Brand = "@" n:BrandName -> { kind: "brand", symbol: n };

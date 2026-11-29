@@ -21,7 +21,7 @@ Expected behavior:
   `{ kind: "quantifier", pattern: { kind: "then", patterns: [{ kind: "not",
 pattern: T }, { kind: "any" }] }, min: 1 }`.
 - `ope`, `sneak`, and `until` MUST be reserved keywords and MUST NOT parse as
-  bare rule-reference identifiers; `@ope`, `@sneak`, and `@until` still
+  bare rule-reference identifiers; `\ope`, `\sneak`, and `\until` still
   reference rules with those names.
 
 Postconditions:

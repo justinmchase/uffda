@@ -12,7 +12,7 @@ capitals.
 
 ## Default global surface
 
-The default runtime environment provides the following 38 callable globals.
+The default runtime environment provides the following 39 callable globals.
 Their names are case-sensitive and are the public expression references:
 
 | Global                                  | Purpose                                                                                                                                                              |
@@ -20,6 +20,7 @@ Their names are case-sensitive and are the public expression references:
 | `add(left, right)`                      | Adds two numbers.                                                                                                                                                    |
 | `at(value, index)`                      | Selects the element at an ordinal index from a string, array, Set, or Object entries. String indexing follows UTF-16 code units; Set and Object use iteration order. |
 | `base58(bytes)`                         | Encodes bytes with the Bitcoin Base58 alphabet.                                                                                                                      |
+| `brand(value, symbol)`                  | Returns the same value with that global registry symbol attached as a brand. See [value brands](./runtime/brands.spec.md).                                           |
 | `coalesce(...values)`                   | Returns the first argument that is neither null nor undefined.                                                                                                       |
 | `compare(left, right)`                  | Compares two numbers or two strings and returns -1, 0, or 1.                                                                                                         |
 | `eq(left, right)`                       | Tests strict runtime equality.                                                                                                                                       |
@@ -110,7 +111,10 @@ Serialization MUST preserve the fixed codec-native types, undefined and lossless
 strings. Unsupported runtime values, cycles, composite aliases and invalid input
 MUST fail explicitly. Default codec size/depth limits apply. Decoding MUST
 materialize into the caller's arena without grammar loading, expression
-execution or implicit access to runtime scope.
+execution or implicit access to runtime scope. Brands are not codec data:
+`to_codec` and `from_codec` drop them, as
+[brands are not codec data](./data-codec/values.spec.md#brands-are-not-codec-data)
+specifies.
 
 ## Shared implementation evidence
 
@@ -123,8 +127,8 @@ difference rather than silently treating that difference as general library
 behavior.
 
 These historical fixtures cover the original 36 globals. The two codec globals
-are subsequent additions, with direct native-value and error tests rather than
-invented TypeScript parity fixtures.
+and `brand` are subsequent additions, with direct native-value and error tests
+rather than invented TypeScript parity fixtures.
 
 ## Approved platform divergence
 

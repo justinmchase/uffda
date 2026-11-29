@@ -1681,7 +1681,7 @@ fn snapshot(value: Value<'_>) -> serde_json::Value {
         | Value::Set(_)
         | Value::Bytes(_)
         | Value::Match(_) => panic!("non-JSON values must be checked directly"),
-        Value::Located(_) => unreachable!("wrappers cannot contain wrappers"),
+        Value::Located(_) | Value::Branded(_) => unreachable!("wrappers cannot contain wrappers"),
     }
 }
 

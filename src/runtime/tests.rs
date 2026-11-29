@@ -3480,3 +3480,141 @@ fn standalone_patterns_allow_native_globals_but_reject_rule_requests_explicitly(
     );
     assert_eq!(runtime.diagnostics()[0].kind, DiagnosticKind::Error);
 }
+
+#[test]
+// req:rule-decorators-008 req:standard-library-004
+fn a_symbol_decorator_brands_a_matched_rule_value() {
+    let string = json!({"kind":"type","type":"string"});
+    let (graph, url) = module_graph(json!({
+        "imports": [],
+        "exports": [{"kind":"rule","name":"Main","default":true}],
+        "rules": [{
+            "name": "Main",
+            "parameters": [],
+            "pattern": string,
+            "attributes": [{"name": "Id", "args": []}]
+        }],
+        "funcs": [{
+            "name": "UserId",
+            "pattern": {"kind":"variable","name":"s","pattern":{"kind":"type","type":"string"}},
+            "expression": {
+                "kind": "invocation",
+                "expression": {"kind":"reference","name":"brand"},
+                "args": [
+                    {"kind":"reference","name":"s"},
+                    {"kind":"symbol","name":"Id"}
+                ]
+            }
+        }],
+        "decorators": [{
+            "name": "Id",
+            "pattern": {"kind":"end"},
+            "expression": {"kind":"symbol","name":"Id"}
+        }]
+    }));
+    let mut runtime =
+        Runtime::with_mode(graph, &url, None, json!("not-an-id"), InputMode::Scalar).unwrap();
+    runtime.run().unwrap();
+    runtime.read(|execution| {
+        let result = execution.result().unwrap();
+        assert_eq!(result.kind, MatchKind::Ok);
+        assert_eq!(
+            result.value.runtime_type(),
+            crate::value::RuntimeType::String
+        );
+        assert!(result.value.has_brand("Id"));
+        let Value::String(text) = result.value.raw() else {
+            panic!("expected a string")
+        };
+        assert_eq!(&**text, "not-an-id");
+    });
+
+    let (graph, url) = module_graph(json!({
+        "imports": [],
+        "exports": [{"kind":"rule","name":"Main","default":true}],
+        "rules": [{
+            "name": "Main",
+            "parameters": [],
+            "pattern": {"kind":"type","type":"string"},
+            "attributes": [{"name": "Plain", "args": []}]
+        }],
+        "funcs": [],
+        "decorators": [{
+            "name": "Plain",
+            "pattern": {"kind":"end"},
+            "expression": {"kind":"value","value":null}
+        }]
+    }));
+    let mut runtime =
+        Runtime::with_mode(graph, &url, None, json!("not-an-id"), InputMode::Scalar).unwrap();
+    runtime.run().unwrap();
+    runtime.read(|execution| {
+        let result = execution.result().unwrap();
+        assert_eq!(result.kind, MatchKind::Ok);
+        assert!(!result.value.has_brand("Id"));
+    });
+
+    let (graph, url) = module_graph(json!({
+        "imports": [],
+        "exports": [{"kind":"rule","name":"Main","default":true}],
+        "rules": [{
+            "name": "Main",
+            "parameters": [],
+            "pattern": {"kind":"type","type":"number"},
+            "attributes": [{"name": "Id", "args": []}]
+        }],
+        "funcs": [],
+        "decorators": [{
+            "name": "Id",
+            "pattern": {"kind":"end"},
+            "expression": {"kind":"symbol","name":"Id"}
+        }]
+    }));
+    let mut runtime =
+        Runtime::with_mode(graph, &url, None, json!("not-an-id"), InputMode::Scalar).unwrap();
+    runtime.run().unwrap();
+    runtime.read(|execution| {
+        assert_eq!(execution.result().unwrap().kind, MatchKind::Fail);
+    });
+
+    let (graph, url) = module_graph(json!({
+        "imports": [],
+        "exports": [{"kind":"rule","name":"Main","default":true}],
+        "rules": [{
+            "name": "Main",
+            "parameters": [],
+            "pattern": {"kind":"projection","pattern":{"kind":"type","type":"string"},
+                "expression":{"kind":"invocation","expression":{"kind":"reference","name":"UserId"},
+                    "args":[{"kind":"reference","name":"_"}]}},
+        }],
+        "funcs": [{
+            "name": "UserId",
+            "pattern": {"kind":"variable","name":"s","pattern":{"kind":"type","type":"string"}},
+            "expression": {
+                "kind": "invocation",
+                "expression": {"kind":"reference","name":"brand"},
+                "args": [
+                    {"kind":"reference","name":"s"},
+                    {"kind":"symbol","name":"Id"}
+                ]
+            }
+        }],
+        "decorators": [{
+            "name": "Plain",
+            "pattern": {"kind":"end"},
+            "expression": {"kind":"value","value":null}
+        }]
+    }));
+    let mut runtime =
+        Runtime::with_mode(graph, &url, None, json!("not-an-id"), InputMode::Scalar).unwrap();
+    runtime.run().unwrap();
+    runtime.read(|execution| {
+        let result = execution.result().unwrap();
+        assert_eq!(result.kind, MatchKind::Ok);
+        assert!(result.value.has_brand("Id"));
+        let Value::String(text) = result.value.raw() else {
+            panic!("expected a string")
+        };
+        assert_eq!(&**text, "not-an-id");
+    });
+}
