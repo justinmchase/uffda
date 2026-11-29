@@ -210,7 +210,7 @@ value]` pair in `name`.
   pattern with an `any` child, skipping exactly one item.
 - `skip` MUST be a reserved keyword: it MUST NOT be accepted as a bare
   rule-reference identifier. A rule named `skip` remains referenceable as
-  `@skip`.
+  `\skip`.
 
 ## Recovery
 
@@ -225,19 +225,19 @@ value]` pair in `name`.
   without consuming it and never swallows a parent's terminator.
 - `ope`, `sneak`, and `until` MUST be reserved keywords: they MUST NOT be
   accepted as bare rule-reference identifiers. Rules with those names remain
-  referenceable as `@ope`, `@sneak`, and `@until`.
+  referenceable as `\ope`, `\sneak`, and `\until`.
 
 ## Brand patterns
 
-- `@Identifier` MUST normalize to `{ kind: "brand", symbol: Identifier }` when
-  `Identifier` is not a pattern reserved word. The symbol is the global
-  registry key of that identifier. The pattern checks for a
-  [brand](../../runtime/brands.spec.md); it does not parse or validate text and
-  it does not attach the brand.
-- `@` followed by a pattern reserved word MUST remain an escaped rule
-  reference, including `@any`, `@skip`, `@ope`, `@sneak`, and `@until`. That
-  spelling is not a brand pattern.
-- `@` that is not followed by an identifier MUST fail.
+- `@Identifier` MUST normalize to `{ kind: "brand", symbol: Identifier }` for
+  every identifier, including a pattern reserved word. The symbol is the global
+  registry key of that identifier. The pattern matches that symbol or a value
+  that already carries the [brand](../../runtime/brands.spec.md); it does not
+  parse or validate text and it does not attach the brand.
+- A backslash MUST escape a rule name, including a reserved word: `\any`,
+  `\skip`, `\ope`, `\sneak`, and `\until` are rule references. `@` MUST NOT
+  escape a rule name. `@any` is the brand pattern for `any`.
+- `@` or `\` that is not followed by an identifier MUST fail.
 
 ## Recovery points
 

@@ -50,7 +50,12 @@ rule ReservedKeyword =
   | "variable"
 ;
 
-rule EscapedIdentifierToken = "@" n:IdToken -> n;
+# A backslash escapes a rule name, including a reserved word: `\any`.
+[Documentation {
+  description: "Escapes a rule name, including a reserved word.",
+  error: "Expected an identifier after `\\`, as in `\\any`."
+}]
+rule EscapedIdentifierToken = "\\" n:IdToken -> n;
 
 [NameReference { kinds: ["rule"] }]
 [Highlight { role: "type" }]
@@ -86,12 +91,12 @@ rule Resolve =
   }
 ;
 
-# `@Id` is a brand check. `@any` stays an escaped rule reference because `any`
-# is reserved: BrandName fails, and ResolveName's escaped arm still matches.
+# `@Name` is a brand check for the symbol Name or a value that carries it.
+# Reserved rule names are referenced with a backslash, as in `\any`.
 [Documentation {
   description: "The name of a brand, written after `@`.",
   error: "Expected an identifier after `@`, as in `@Id`."
 }]
-rule BrandName = not ReservedKeyword & IdToken;
+rule BrandName = IdToken;
 
 rule Brand = "@" n:BrandName -> { kind: "brand", symbol: n };

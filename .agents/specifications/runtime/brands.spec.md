@@ -53,12 +53,14 @@ capitals.
 ## Brand pattern
 
 The pattern contract is [brand pattern](../patterns/runtime/brand.spec.md).
-`@Identifier` checks for a brand. It does not attach one, and it does not parse
-or validate the value's text. `string & @Id` requires both the string type and
-the brand.
+`@Identifier` matches the symbol `Identifier`, or a value that already carries
+that brand. It does not attach a brand, and it does not parse or validate the
+value's text. `string & @Id` requires both the string type and the brand.
+`{} & @A` requires an object that carries the brand. `@A` alone also matches
+the symbol `A`.
 
-An `@` followed by a pattern reserved word remains an escaped rule reference.
-That spelling is not a brand pattern. See
+A reserved rule name is referenced with a backslash, as in `\any`. `@` is not
+that escape. See
 [brand patterns](../languages/pattern-syntax/grammar.spec.md#brand-patterns).
 
 ## Decorator branding

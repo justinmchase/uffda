@@ -154,7 +154,7 @@ pub enum Pattern {
         #[serde(rename = "type")]
         expected: RuntimeType,
     },
-    /// Matches one value that already carries the named global registry symbol.
+    /// Matches the named symbol, or any value that already carries that brand.
     Brand {
         symbol: String,
     },
@@ -2690,7 +2690,7 @@ impl<'gc> PatternExecution<'gc> {
                         self.set(
                             mc,
                             scope,
-                            value.is_some_and(|value| value.has_brand(symbol)),
+                            value.is_some_and(|value| value.matches_brand(symbol)),
                             true,
                             value.unwrap_or(Value::Undefined),
                             vec![],

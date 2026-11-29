@@ -19,7 +19,7 @@ Expected behavior:
   capture).
 - A bare `skip` MUST normalize to `{ kind: "skip", pattern: { kind: "any" } }`.
 - `skip` MUST be a reserved keyword and MUST NOT parse as a bare rule-reference
-  identifier; `@skip` still references a rule named `skip`.
+  identifier; `\skip` still references a rule named `skip`.
 
 Postconditions:
 

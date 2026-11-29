@@ -177,6 +177,11 @@ impl<'gc> Value<'gc> {
         }
     }
 
+    /// True when this value is the symbol `name`, or already carries it as a brand.
+    pub fn matches_brand(self, name: &str) -> bool {
+        self.has_brand(name) || matches!(self.raw(), Self::Symbol(symbol) if *symbol == name)
+    }
+
     /// Returns this value with `name` attached. An existing attachment of the
     /// same symbol is the same value. A new symbol copies the brand set already
     /// carried.

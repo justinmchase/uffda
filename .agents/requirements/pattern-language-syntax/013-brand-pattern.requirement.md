@@ -1,6 +1,6 @@
 ---
 id: pattern-language-syntax-013
-title: A non-reserved @Identifier is a brand pattern
+title: "@Identifier is a brand pattern, and a backslash escapes a rule name"
 spec_ref: ".agents/specifications/languages/pattern-syntax/grammar.spec.md#brand-patterns"
 ---
 
@@ -15,10 +15,11 @@ Preconditions:
 Expected behavior:
 
 - `@Id` MUST project `{ kind: "brand", symbol: "Id" }`.
+- `@any` MUST project `{ kind: "brand", symbol: "any" }`. `@` MUST NOT escape
+  a rule name.
 - `string & @Id` MUST project an `and` node whose children are the `string`
   type pattern and that brand pattern.
-- `@any` MUST still project a rule reference named `any`. `@` followed by a
-  pattern reserved word MUST NOT project a brand pattern.
+- `\any` MUST project a rule reference named `any`.
 
 Postconditions:
 

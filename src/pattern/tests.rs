@@ -2818,5 +2818,38 @@ fn brand_pattern_checks_an_existing_symbol_and_does_not_parse_text() {
             run(both(), vec![Value::string(mc, "not-an-id")]).0,
             MatchKind::Fail
         );
+        let symbol = Value::Symbol(uffda_heap::Gc::new(mc, "Id".into()));
+        let as_symbol = run(brand(), vec![symbol]);
+        assert_eq!(as_symbol.0, MatchKind::Ok);
+        assert_eq!(as_symbol.1, 1);
+        assert_eq!(as_symbol.3, RuntimeType::Symbol);
+        assert!(!as_symbol.2);
+        let named = |symbol: &str| Pattern::Brand {
+            symbol: symbol.into(),
+        };
+        let tighter = || Pattern::And {
+            patterns: vec![
+                Pattern::Over {
+                    keys: None,
+                    rest: None,
+                },
+                named("A"),
+            ],
+        };
+        let branded_object = Value::object(mc, vec![]).with_brand(mc, "A");
+        let symbol_b = Value::Symbol(uffda_heap::Gc::new(mc, "B".into()));
+        let sequence = Pattern::Then {
+            patterns: vec![named("A"), named("B")],
+        };
+        let paired = run(sequence, vec![branded_object, symbol_b]);
+        assert_eq!(paired.0, MatchKind::Ok);
+        assert_eq!(paired.1, 2);
+        assert_eq!(run(tighter(), vec![branded_object]).0, MatchKind::Ok);
+        assert_eq!(
+            run(tighter(), vec![Value::object(mc, vec![])]).0,
+            MatchKind::Fail
+        );
+        let symbol_a = Value::Symbol(uffda_heap::Gc::new(mc, "A".into()));
+        assert_eq!(run(named("A"), vec![symbol_a]).0, MatchKind::Ok);
     });
 }

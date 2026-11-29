@@ -585,7 +585,7 @@ rule ReservedName =
 ;
 
 rule ResolveName =
-  | (n:ReservedName -> (join ["@" n] ""))
+  | (n:ReservedName -> (join ["\\" n] ""))
   | string
 ;
 
