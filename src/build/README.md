@@ -30,3 +30,23 @@ Then `include!(concat!(env!("OUT_DIR"), "/languages.rs"));` for
 `DECLARATIONS: &[(&str, &str)]`, and register them with
 `Resolver::insert_declaration_codec_source`. Decoding needs no embedded language
 or workspace files.
+
+For **native** embedding (original AST plus generated `ModuleDeclaration`
+constructors), call the published runtime API from `build.rs` instead:
+
+```rust,ignore
+// build.rs — uffda-runtime as a build-dependency
+fn main() {
+    uffda_runtime::embed::rust(uffda_runtime::embed::Rust {
+        artifact_root: "artifacts".into(),
+        authored_root: None,
+        logical_root: "grammar".into(),
+        out_file: std::path::PathBuf::from(std::env::var_os("OUT_DIR").unwrap())
+            .join("languages.rs"),
+    })
+    .unwrap();
+}
+```
+
+That still consumes `uffda compile` `.uff.ast` files on disk; it does not replace
+compile-to-disk.

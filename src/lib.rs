@@ -7,6 +7,7 @@ pub mod codec;
 pub mod coercion;
 pub mod compile;
 pub mod diagnostics;
+pub mod embed;
 pub mod environment;
 pub mod evaluate;
 pub mod expression;

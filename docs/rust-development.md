@@ -217,9 +217,12 @@ crates.io OIDC configuration.
 
 Library builds default to **no** product grammars. Enable
 `--features embed-languages` (CI, `cargo xtask`, `cargo build-uffda`) so the
-product binary embeds `bin/ast/src/lang/`. Downstream crates use `uffda-build`
-in their own `build.rs` — see `../src/consumer` and
-`../src/build/README.md`.
+product binary embeds `bin/ast/src/lang/`. Downstream crates can use
+`uffda-build::embed` for codec-only embedding, or call
+`uffda_runtime::embed::rust` from their own `build.rs` (with `uffda-runtime` as
+a build-dependency) to emit Rust that keeps the original `.uff.ast` and adds
+native `ModuleDeclaration` constructors — see `../src/consumer`,
+`../src/build/README.md`, and `src/embed.rs`.
 
 If `./bin` is missing for a product build, bootstrap from the repository root
 with the previous published `uffda` binary:

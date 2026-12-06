@@ -135,6 +135,23 @@ declaration artifact MUST contain exactly one record; trailing records or
 malformed input MUST fail. Registry artifacts present in a package manifest
 MUST surface integrity and download failures.
 
+## Static Rust embedding
+
+Hosts that want declaration graphs as Rust source (for example a `build.rs`
+that calls into the published `uffda-runtime` library) MUST be able to embed
+compiled `.uff.ast` AST without a separate unpublished transform tool.
+
+- `uffda compile` MUST continue to write `.uff.ast` codec records on disk.
+- The published runtime library MUST expose an embed API that takes those AST
+  artifacts and writes Rust source a host crate can `include!`.
+- That generated Rust MUST include the **original AST** codec text (so the
+  unmodified records remain available) **and** generated native Rust that
+  constructs the corresponding `ModuleDeclaration` values without decoding the
+  codec at the call site.
+- Dynamic parse of host input, host/native imports, and recovery remain runtime
+  concerns; this chapter does not require ahead-of-time native matchers for
+  those.
+
 ## Open questions
 
 Binary (non-text) codec encoding remains deferred. Text codec value parsing,
