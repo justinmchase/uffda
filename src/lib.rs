@@ -1,19 +1,50 @@
 //! Uffda pattern/expression runtime, resolver, formatter, and data codec.
 //!
-//! # Embedding a language AST in a Rust DSL
+//! # Building a Rust DSL on Uffda
 //!
-//! When you author a grammar in `.uff` and want it available inside a host
-//! crate without loading packages at process start:
+//! The intended host flow is **compile → embed → run**:
 //!
-//! 1. Run the published CLI: `uffda compile` writes `.uff.ast` codec records.
-//! 2. From the host's `build.rs`, call [`embed::rust`] (this crate as a
-//!    **build-dependency** on crates.io). Cargo does not run *this* package's
-//!    `build.rs` as your hook — you call the library.
-//! 3. `include!` the generated file. It keeps the **original AST** and adds
+//! 1. **Compile** — Author `.uff` grammars. The published `uffda` CLI
+//!    (`uffda compile`) parses/lowers them and writes **`.uff.ast`** ModuleDeclaration
+//!    codec records on disk. Keep that compile-to-disk step.
+//! 2. **Embed** — From your host crate's `build.rs`, call [`embed::rust`]
+//!    (depend on **`uffda-runtime` from crates.io as a build-dependency**).
+//!    Cargo does **not** run this package's `build.rs` as your hook; you call
+//!    the library. The generated Rust keeps the **original AST** and adds
 //!    **native** [`resolver::ModuleDeclaration`] constructors.
+//! 3. **Run** — Your **own** product CLI (not the `uffda` binary) loads the
+//!    embedded declarations, compiles a [`module::CompiledModuleGraph`], and
+//!    drives [`runtime::Runtime`] to parse/match/execute **host** input
+//!    (your DSL's source files).
 //!
-//! Matching host input, host/native imports, and recovery stay dynamic at
-//! runtime. See [`embed`] for the full contract and example.
+//! ## Which crates to depend on
+//!
+//! | Crate | Why |
+//! |-------|-----|
+//! | **`uffda-runtime`** | Resolver, `CompiledModuleGraph`, `Runtime`, codec adapters, and [`embed::rust`]. Normal + build dependency for DSL hosts. |
+//! | `uffda-build` | Optional. Codec-only `include_str!` embed of `.uff.ast` bytes (no native constructors). |
+//! | `uffda-codec` / `uffda-heap` | Pulled in by `uffda-runtime`; depend directly only for standalone codec or heap use. |
+//!
+//! Do **not** enable this repo's `embed-languages` feature in a downstream DSL:
+//! that feature embeds *Uffda's* product grammars for the `uffda` CLI.
+//!
+//! ## Host CLI pattern
+//!
+//! - Ship a dedicated binary (`my-dsl`, `cslw`, …) with commands that fit your
+//!   language (often parse / check / run).
+//! - At startup (or first use): register embedded modules on a
+//!   [`resolver::Resolver`] (`insert_declaration` from
+//!   `native_declarations()`, or `insert_declaration_codec_source` from
+//!   `DECLARATIONS`), `load_graph` the language entry URL, then
+//!   [`module::CompiledModuleGraph::compile`].
+//! - Parse host source with [`runtime::Runtime::with_mode`] (or related
+//!   constructors), `run`, then read the match / serialized AST.
+//! - Host/native imports outside the embed, recovery, and packrat matching
+//!   stay **dynamic** at process runtime.
+//!
+//! See [`embed`] for the embed API contract and a `build.rs` example. The crate
+//! readme (`docs/rust-development.md`) expands the same flow for humans and
+//! agents reading crates.io.
 
 #![forbid(unsafe_code)]
 

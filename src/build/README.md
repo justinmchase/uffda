@@ -38,15 +38,17 @@ Then `include!(concat!(env!("OUT_DIR"), "/languages.rs"));` for
 
 ## Prefer `uffda_runtime::embed::rust` for DSL hosts
 
-If you are building a **Rust DSL / language host** and want the embed to keep
-the **original AST** *and* emit **native** `ModuleDeclaration` constructors in
-the same generated file, call the **published** runtime API instead — not this
+Host flow is **compile → embed → run** (grammar AST on disk, embed into your
+crate, your CLI runs against DSL source). If you want the embed to keep the
+**original AST** *and* emit **native** `ModuleDeclaration` constructors in the
+same generated file, call the **published** runtime API instead — not this
 crate's codec-only helper:
 
-1. `uffda compile` → `.uff.ast` on disk (unchanged).
-2. Host `build.rs` depends on **`uffda-runtime` (crates.io)** and calls
-   `uffda_runtime::embed::rust`.
-3. `include!` the output; use `DECLARATIONS` and/or `native_declarations()`.
+1. **Compile:** `uffda compile` → `.uff.ast` on disk (unchanged).
+2. **Embed:** host `build.rs` depends on **`uffda-runtime` (crates.io)** and
+   calls `uffda_runtime::embed::rust`.
+3. **Run:** `include!` the output; register modules; `CompiledModuleGraph` +
+   `Runtime` in **your** CLI.
 
 ```rust,ignore
 // build.rs — uffda-runtime as a build-dependency

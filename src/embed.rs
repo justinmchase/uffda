@@ -1,5 +1,8 @@
 //! Embed compiled language AST into a host Rust crate at build time.
 //!
+//! This is step **embed** in the host flow **compile → embed → run** (see the
+//! [crate root](crate) docs). Agents planning a whole DSL should start there.
+//!
 //! # When to use this
 //!
 //! Use [`rust`] when you are building a **DSL or language host in Rust** on
@@ -10,15 +13,15 @@
 //! Typical flow for an agent or human authoring a language:
 //!
 //! 1. Write `.uff` grammar sources.
-//! 2. Run the published CLI: **`uffda compile`** writes **`.uff.ast`** codec
-//!    records on disk (keep that output; this API consumes it).
-//! 3. In the host crate's **`build.rs`**, depend on **`uffda-runtime` from
-//!    crates.io** as a *build-dependency* and call [`rust`]. Cargo will **not**
-//!    run this package's own `build.rs` as your hook — the consumer hook is a
-//!    call into this library.
-//! 4. `include!` the generated file from `OUT_DIR` and register either the
-//!    embedded AST codecs or the native [`ModuleDeclaration`]
-//!    values with a [`crate::resolver::Resolver`].
+//! 2. **Compile:** published CLI **`uffda compile`** writes **`.uff.ast`**
+//!    codec records on disk (keep that output; this API consumes it).
+//! 3. **Embed:** in the host crate's **`build.rs`**, depend on
+//!    **`uffda-runtime` from crates.io** as a *build-dependency* and call
+//!    [`rust`]. Cargo will **not** run this package's own `build.rs` as your
+//!    hook — the consumer hook is a call into this library.
+//! 4. **Run:** `include!` the generated file; register modules on a
+//!    [`crate::resolver::Resolver`]; `CompiledModuleGraph::compile` +
+//!    [`crate::runtime::Runtime`] parse **your** DSL source in your own CLI.
 //!
 //! Prefer [`rust`] over codec-only embedding (`uffda-build::embed`) when you want
 //! both the original AST **and** generated native constructors in the same
