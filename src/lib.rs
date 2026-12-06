@@ -2,7 +2,12 @@
 //!
 //! # Building a Rust DSL on Uffda
 //!
-//! The intended host flow is **compile → embed → run**:
+//! Three run modes are all supported: **from source**, **from precompiled AST**,
+//! and **fully embedded**. Precompile and embed are optimizations; every API
+//! stays fully dynamic at runtime, and a host CLI must always be able to run
+//! directly from raw source (the way Node runs JavaScript).
+//!
+//! A common production shape is **compile → embed → run**:
 //!
 //! 1. **Compile** — Author `.uff` grammars. The published `uffda` CLI
 //!    (`uffda compile`) parses/lowers them and writes **`.uff.ast`** ModuleDeclaration
@@ -48,15 +53,18 @@
 //!
 //! - Ship a dedicated binary (`kith`, `cslw`, …) with commands that fit your
 //!   language (often parse / check / run).
-//! - At startup (or first use): register embedded modules on a
+//! - Prefer embedding for shipped builds when useful: register modules on a
 //!   [`resolver::Resolver`] (`insert_declaration` from
 //!   `native_declarations()`, or `insert_declaration_codec_source` from
 //!   `DECLARATIONS`), `load_graph` the language entry URL, then
 //!   [`module::CompiledModuleGraph::compile`].
 //! - Parse host source with [`runtime::Runtime::with_mode`] (or related
 //!   constructors), `run`, then read the match / serialized AST.
-//! - Host/native imports outside the embed, recovery, and packrat matching
-//!   stay **dynamic** at process runtime.
+//! - **Always keep the dynamic path.** Static compile optimizations are
+//!   welcome, but every API remains available at runtime. Support all three
+//!   modes — run from raw source, from precompiled AST, and fully embedded —
+//!   without treating precompile/embed as a replacement for running from
+//!   source.
 //!
 //! See [`embed`] for the embed API contract and a `build.rs` example. The crate
 //! readme (`docs/rust-development.md`) expands the same flow for humans and

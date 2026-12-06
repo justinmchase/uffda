@@ -221,14 +221,23 @@ This is the path an agent or human should follow when pointed only at this repo
 and crates.io. The product CLI is **yours**; the published `uffda` CLI is the
 **grammar compiler**.
 
-#### Intended flow
+Three run modes are all supported: **from source**, **from precompiled AST**,
+and **fully embedded**. Static compile optimizations are welcome, but every
+API stays fully dynamic and available at runtime. A host CLI must always be
+able to run directly from raw source files, the way Node runs JavaScript.
+Precompile and embed are optimization options, not a replacement for the
+dynamic path. The steps below describe the common **embedded** production
+shape.
+
+#### Intended flow (embedded shape)
 
 1. **Compile (parse/lower grammar to AST on disk)**  
    Author `.uff` sources. Run the published CLI:
    `uffda compile [--config uffda.jsonc] <sources…>`.  
    Output: **`.uff.ast`** ModuleDeclaration codec records (only supported
    compiled declaration format). Do not skip this step; embedding reads those
-   files.
+   files. Loading those artifacts (or raw `.uff`) at runtime without an embed
+   remains a supported mode.
 
 2. **Embed (into the host Rust crate)**  
    In the host's `build.rs`, depend on **`uffda-runtime` (crates.io) as a
@@ -236,12 +245,15 @@ and crates.io. The product CLI is **yours**; the published `uffda` CLI is the
    **not** run Uffda's `build.rs` as your hook — you call the library.  
    Generated Rust keeps the **original AST** (`DECLARATIONS` + `include_str!`)
    **and** **native** `ModuleDeclaration` constructors (`native_declarations()`).
+   Optional: you may instead run from disk AST or from source with the same
+   resolver/runtime APIs.
 
 3. **Run (host CLI against DSL source)**  
-   Ship your own binary. At process start (or first use): register embedded
-   modules on a `Resolver`, `load_graph` the language entry, 
-   `CompiledModuleGraph::compile`, then `Runtime::with_mode` (or related APIs)
-   to parse/match/execute **host** input. That host parse stays dynamic.
+   Ship your own binary. At process start (or first use): register modules on a
+   `Resolver` (embedded, disk AST, or freshly compiled from source),
+   `load_graph` the language entry, `CompiledModuleGraph::compile`, then
+   `Runtime::with_mode` (or related APIs) to parse/match/execute **host**
+   input.
 
 ```text
 .uff  --(uffda compile)-->  .uff.ast  --(embed::rust in build.rs)-->  host binary
@@ -299,8 +311,14 @@ Uffda (.uff → .uff.ast → embed::rust)
   `run` → read match / `serialize_result`. Same shape as
   [`src/consumer`](../src/consumer) (codec embed + run) and the library
   surfaces used by `src/cli.rs`.
-- **Still dynamic at run** — host input parse, host/native imports outside the
-  embed, recovery, packrat memo, and graph compile/interpret.
+- **Always dynamic** — Static compile and embed optimizations are welcome, but
+  every public API stays fully dynamic and available at runtime. The host CLI
+  must always be able to run directly from **raw source files**, the way Node
+  runs JavaScript. Three run modes are all supported: **from source**, **from
+  precompiled AST**, and **fully embedded**. Precompile and embed are
+  optimization options, not a replacement for the dynamic path. Host input
+  parse, host/native imports, recovery, packrat memo, and graph
+  compile/interpret remain available without an embed.
 
 #### `build.rs` example
 

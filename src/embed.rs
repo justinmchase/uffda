@@ -1,7 +1,9 @@
 //! Embed compiled language AST into a host Rust crate at build time.
 //!
-//! This is step **embed** in the host flow **compile → embed → run** (see the
-//! [crate root](crate) docs). Agents planning a whole DSL should start there.
+//! This is step **embed** in the optional **compile → embed → run** production
+//! shape (see the [crate root](crate) docs). Embed is an optimization alongside
+//! run-from-source and run-from-precompiled-AST; those dynamic paths stay.
+//! Agents planning a whole DSL should start at the crate root.
 //!
 //! # When to use this
 //!
