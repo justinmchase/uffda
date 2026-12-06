@@ -251,6 +251,11 @@ artifact-embedding crates. JSR `@justinmchase/uffda` ships grammars and a notice
 entry point, not a TypeScript runtime. Specs live under
 `.agents/specifications/`; requirements under `.agents/requirements/`.
 
+To build a **Rust DSL host** on Uffda, follow **compile → embed → run** in
+[`docs/rust-development.md`](./docs/rust-development.md#building-a-rust-dsl-on-uffda-compile--embed--run)
+and the [`uffda_runtime`](https://docs.rs/uffda-runtime) crate docs (`embed::rust`
+from your `build.rs`, then your own CLI + `Runtime`).
+
 Runtime expressions have `to_codec(value)` and `from_codec(text)` globals. Each
 takes exactly one argument, without converter callbacks or options.
 Serialization returns canonical compact text without a trailing newline;
