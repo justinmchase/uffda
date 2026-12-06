@@ -17,8 +17,8 @@
 //!    run this package's own `build.rs` as your hook — the consumer hook is a
 //!    call into this library.
 //! 4. `include!` the generated file from `OUT_DIR` and register either the
-//!    embedded AST codecs or the native [`ModuleDeclaration`](crate::resolver::ModuleDeclaration)
-//!    values with a [`Resolver`](crate::resolver::Resolver).
+//!    embedded AST codecs or the native [`ModuleDeclaration`]
+//!    values with a [`Resolver`].
 //!
 //! Prefer [`rust`] over codec-only embedding (`uffda-build::embed`) when you want
 //! both the original AST **and** generated native constructors in the same
@@ -30,9 +30,8 @@
 //! - **`DECLARATIONS`**: original `.uff.ast` text via `include_str!` (logical
 //!   `.uff` path → codec).
 //! - **`native_declarations()`** / **`native_declaration_N()`**: constructs
-//!   [`ModuleDeclaration`](crate::resolver::ModuleDeclaration) with
-//!   [`DataDocument::from_nodes`](crate::codec::data::DataDocument::from_nodes)
-//!   so the call site does not run declaration-codec decode.
+//!   [`ModuleDeclaration`] with [`DataDocument::from_nodes`] so the call site
+//!   does not run declaration-codec decode.
 //!
 //! # What stays dynamic
 //!
