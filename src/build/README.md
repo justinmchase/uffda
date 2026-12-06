@@ -1,7 +1,7 @@
 # uffda-build
 
 Build-script helpers for embedding **unmodified** Uffda ModuleDeclaration
-artifacts into a Rust binary or library.
+**codec** artifacts into a Rust binary or library.
 
 Developed with substantial assistance from [Cursor](https://cursor.com); see the
 [repository acknowledgments](https://github.com/justinmchase/uffda#acknowledgments).
@@ -13,6 +13,12 @@ artifact bytes. Compile grammars with a published `uffda compile`, then point a
 `uffda-build` embeds codec records (`*.uff.ast`); a JSON-only bootstrap fails
 with guidance to install a published compiler that emits codec records.
 
+## Codec-only embed (`uffda_build::embed`)
+
+Use this when you only need the original `.uff.ast` bytes in the binary and will
+decode them later (for example
+`Resolver::insert_declaration_codec_source`).
+
 ```rust,ignore
 // build.rs
 fn main() {
@@ -20,19 +26,27 @@ fn main() {
         artifact_root: "artifacts".into(),
         authored_root: None,
         logical_root: "grammar".into(),
-        out_file: std::env::var_os("OUT_DIR").unwrap().into(),
+        out_file: std::path::PathBuf::from(std::env::var_os("OUT_DIR").unwrap())
+            .join("languages.rs"),
     })
     .unwrap();
 }
 ```
 
 Then `include!(concat!(env!("OUT_DIR"), "/languages.rs"));` for
-`DECLARATIONS: &[(&str, &str)]`, and register them with
-`Resolver::insert_declaration_codec_source`. Decoding needs no embedded language
-or workspace files.
+`DECLARATIONS: &[(&str, &str)]`.
 
-For **native** embedding (original AST plus generated `ModuleDeclaration`
-constructors), call the published runtime API from `build.rs` instead:
+## Prefer `uffda_runtime::embed::rust` for DSL hosts
+
+If you are building a **Rust DSL / language host** and want the embed to keep
+the **original AST** *and* emit **native** `ModuleDeclaration` constructors in
+the same generated file, call the **published** runtime API instead — not this
+crate's codec-only helper:
+
+1. `uffda compile` → `.uff.ast` on disk (unchanged).
+2. Host `build.rs` depends on **`uffda-runtime` (crates.io)** and calls
+   `uffda_runtime::embed::rust`.
+3. `include!` the output; use `DECLARATIONS` and/or `native_declarations()`.
 
 ```rust,ignore
 // build.rs — uffda-runtime as a build-dependency
@@ -48,5 +62,6 @@ fn main() {
 }
 ```
 
-That still consumes `uffda compile` `.uff.ast` files on disk; it does not replace
-compile-to-disk.
+See docs.rs [`uffda_runtime::embed`](https://docs.rs/uffda-runtime/latest/uffda_runtime/embed/)
+and [rust-development.md](../../docs/rust-development.md#embedding-a-language-ast-in-a-rust-dsl).
+Host input parse, host imports, and recovery remain dynamic at runtime.

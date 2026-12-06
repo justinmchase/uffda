@@ -1,8 +1,66 @@
-//! Build-time embedding of compiled ModuleDeclaration AST into host Rust.
+//! Embed compiled language AST into a host Rust crate at build time.
 //!
-//! Consumer `build.rs` files call [`rust`] with a directory of `.uff.ast`
-//! artifacts from `uffda compile`. The generated source keeps the original
-//! codec AST and adds native `ModuleDeclaration` constructors.
+//! # When to use this
+//!
+//! Use [`rust`] when you are building a **DSL or language host in Rust** on
+//! Uffda and you want the grammar's compiled ModuleDeclaration AST **inside
+//! your binary**, without JSR/package load or codec decode on the hot path for
+//! those declarations.
+//!
+//! Typical flow for an agent or human authoring a language:
+//!
+//! 1. Write `.uff` grammar sources.
+//! 2. Run the published CLI: **`uffda compile`** writes **`.uff.ast`** codec
+//!    records on disk (keep that output; this API consumes it).
+//! 3. In the host crate's **`build.rs`**, depend on **`uffda-runtime` from
+//!    crates.io** as a *build-dependency* and call [`rust`]. Cargo will **not**
+//!    run this package's own `build.rs` as your hook — the consumer hook is a
+//!    call into this library.
+//! 4. `include!` the generated file from `OUT_DIR` and register either the
+//!    embedded AST codecs or the native [`ModuleDeclaration`](crate::resolver::ModuleDeclaration)
+//!    values with a [`Resolver`](crate::resolver::Resolver).
+//!
+//! Prefer [`rust`] over codec-only embedding (`uffda-build::embed`) when you want
+//! both the original AST **and** generated native constructors in the same
+//! include. Use `uffda-build` only when you intentionally embed unmodified codec
+//! bytes and decode them yourself later.
+//!
+//! # What the generated Rust contains
+//!
+//! - **`DECLARATIONS`**: original `.uff.ast` text via `include_str!` (logical
+//!   `.uff` path → codec).
+//! - **`native_declarations()`** / **`native_declaration_N()`**: constructs
+//!   [`ModuleDeclaration`](crate::resolver::ModuleDeclaration) with
+//!   [`DataDocument::from_nodes`](crate::codec::data::DataDocument::from_nodes)
+//!   so the call site does not run declaration-codec decode.
+//!
+//! # What stays dynamic
+//!
+//! This path does **not** ahead-of-time compile matching of host input into
+//! machine code. At runtime you still:
+//!
+//! - parse / match **host input** (for example `.clsw` or other DSL source),
+//! - resolve **host and native imports** that are not in the embedded set,
+//! - run **recovery**, packrat memo, and the pattern/expression interpreter
+//!   (`CompiledModuleGraph::compile` + [`Runtime`](crate::runtime::Runtime)).
+//!
+//! # Example (`build.rs`)
+//!
+//! ```rust,ignore
+//! fn main() {
+//!     let out = std::path::PathBuf::from(std::env::var_os("OUT_DIR").unwrap())
+//!         .join("languages.rs");
+//!     uffda_runtime::embed::rust(uffda_runtime::embed::Rust {
+//!         artifact_root: "artifacts".into(), // tree of `.uff.ast` from `uffda compile`
+//!         authored_root: None,
+//!         logical_root: "grammar".into(),
+//!         out_file: out,
+//!     })
+//!     .expect("embed language AST");
+//! }
+//! ```
+//!
+//! Then in the crate: `include!(concat!(env!("OUT_DIR"), "/languages.rs"));`
 
 use crate::codec::data::{DataDocument, DataNode};
 use crate::codec::declaration::decode_declaration_codec_as;
@@ -12,23 +70,29 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-/// Inputs for [`rust`]: compiled AST on disk → host Rust source.
+/// Inputs for [`rust`]: compiled `.uff.ast` on disk → host Rust source.
+///
+/// Point [`Self::artifact_root`] at the directory `uffda compile` wrote (files
+/// ending in `.uff.ast` only). [`Self::out_file`] is usually
+/// `OUT_DIR/languages.rs` for a later `include!`.
 pub struct Rust {
     /// Directory tree of `*.uff.ast` files (`uffda compile` output).
     pub artifact_root: PathBuf,
     /// When set, every `.uff` under this tree must have a matching artifact and
     /// every artifact must correspond to an authored `.uff`.
     pub authored_root: Option<PathBuf>,
-    /// Logical path prefix without trailing slash, e.g. `src/lang`.
+    /// Logical path prefix without trailing slash, e.g. `src/lang` or `grammar`.
     pub logical_root: String,
     /// Destination `.rs` path (typically under `OUT_DIR`).
     pub out_file: PathBuf,
 }
 
-/// Failure embedding AST into Rust source.
+/// Failure embedding AST into Rust source (I/O, missing `.uff.ast`, or unsupported data).
 #[derive(Debug)]
 pub enum Error {
+    /// Filesystem failure while reading artifacts or writing the output file.
     Io(io::Error),
+    /// Missing artifacts, validation failure, or unsupported data node kind.
     Message(String),
 }
 
@@ -51,9 +115,27 @@ impl From<io::Error> for Error {
 
 /// Write Rust source that embeds compiled `.uff.ast` AST and native declarations.
 ///
-/// Intended for consumer `build.rs` hooks that depend on `uffda-runtime` from
-/// crates.io. Cargo does not run this crate's `build.rs` as the consumer hook;
-/// the consumer calls this function instead.
+/// # Why call this from `build.rs`
+///
+/// The embed transform is a **public library API** on the crates.io
+/// `uffda-runtime` package. Your host crate lists `uffda-runtime` as a
+/// build-dependency and invokes this function. Cargo does **not** run this
+/// package's `build.rs` in place of yours.
+///
+/// # Preconditions
+///
+/// - [`Rust::artifact_root`] contains one or more **`.uff.ast`** records from
+///   **`uffda compile`**. JSON declaration trees are rejected.
+/// - This does not replace compile-to-disk: keep emitting `.uff.ast`, then embed.
+///
+/// # Output
+///
+/// On success, [`Rust::out_file`] contains:
+///
+/// - `DECLARATIONS` — original AST codecs (`include_str!`)
+/// - `native_declarations()` — native [`ModuleDeclaration`] constructors
+///
+/// See the [module documentation](self) for what remains dynamic at runtime.
 pub fn rust(request: Rust) -> Result<(), Error> {
     println!("cargo:rerun-if-changed={}", request.artifact_root.display());
     let files = files_with_suffix(&request.artifact_root, ".uff.ast").map_err(|error| {

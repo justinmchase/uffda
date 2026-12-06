@@ -215,14 +215,60 @@ them in the runtime package instead of treating them as nested-crate files.
 See [rust-crates.md](./rust-crates.md) for the release publishing process and
 crates.io OIDC configuration.
 
-Library builds default to **no** product grammars. Enable
+### Embedding a language AST in a Rust DSL
+
+If you are building a **DSL or language host in Rust** on Uffda, compile the
+grammar to disk first, then embed it from the host's own `build.rs` via the
+**published** `uffda-runtime` library (crates.io). That is the supported static
+path for declaration graphs.
+
+**When:** you authored `.uff` and want those ModuleDeclarations inside your
+binary without package load / lockfile / import-map work on every process start.
+
+**How:**
+
+1. **`uffda compile`** (published CLI) writes **`.uff.ast`** codec records under
+   an output tree (for example `artifacts/` or `bin/ast/...`). Keep that
+   compile-to-disk step; embedding consumes those files and does not replace
+   them.
+2. In the host crate, add **`uffda-runtime` as a build-dependency** and call
+   **`uffda_runtime::embed::rust`** from `build.rs`. Cargo does **not** run
+   Uffda's own `build.rs` as your hook — you call the library.
+3. `include!` the generated file from `OUT_DIR`.
+
+```rust,ignore
+// build.rs
+fn main() {
+    let out = std::path::PathBuf::from(std::env::var_os("OUT_DIR").unwrap())
+        .join("languages.rs");
+    uffda_runtime::embed::rust(uffda_runtime::embed::Rust {
+        artifact_root: "artifacts".into(), // directory of `.uff.ast`
+        authored_root: None,
+        logical_root: "grammar".into(),
+        out_file: out,
+    })
+    .expect("embed language AST");
+}
+```
+
+**What you get:** generated Rust that keeps the **original AST**
+(`DECLARATIONS` + `include_str!`) **and** **native** `ModuleDeclaration`
+constructors (`native_declarations()`), so the call site need not decode the
+declaration codec.
+
+**What stays dynamic:** parsing/matching **host input**, **host/native
+imports** outside the embed, **recovery**, packrat memo, and
+`CompiledModuleGraph::compile` / `Runtime` interpretation.
+
+**Codec-only alternative:** `uffda-build::embed` embeds unmodified `.uff.ast`
+bytes for `Resolver::insert_declaration_codec_source` (decode later). Prefer
+`embed::rust` when you want original AST **plus** native constructors in one
+include. Details: docs.rs [`uffda_runtime::embed`](https://docs.rs/uffda-runtime/latest/uffda_runtime/embed/),
+[`src/build/README.md`](../src/build/README.md), [`src/consumer`](../src/consumer).
+
+Library builds of *this* repository default to **no** product grammars. Enable
 `--features embed-languages` (CI, `cargo xtask`, `cargo build-uffda`) so the
-product binary embeds `bin/ast/src/lang/`. Downstream crates can use
-`uffda-build::embed` for codec-only embedding, or call
-`uffda_runtime::embed::rust` from their own `build.rs` (with `uffda-runtime` as
-a build-dependency) to emit Rust that keeps the original `.uff.ast` and adds
-native `ModuleDeclaration` constructors — see `../src/consumer`,
-`../src/build/README.md`, and `src/embed.rs`.
+product `uffda` binary embeds `bin/ast/src/lang/`.
 
 If `./bin` is missing for a product build, bootstrap from the repository root
 with the previous published `uffda` binary:
