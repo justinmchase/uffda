@@ -40,7 +40,7 @@ Then `include!(concat!(env!("OUT_DIR"), "/languages.rs"));` for
 
 Host flow is **compile → embed → run** (grammar AST on disk, embed into your
 crate, your CLI runs against DSL source). If you want the embed to keep the
-**original AST** *and* emit **native** `ModuleDeclaration` constructors in the
+**original AST** _and_ emit **native** `ModuleDeclaration` constructors in the
 same generated file, call the **published** runtime API instead — not this
 crate's codec-only helper:
 

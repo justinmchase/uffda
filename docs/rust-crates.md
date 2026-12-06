@@ -6,12 +6,12 @@ Developed with substantial assistance from [Cursor](https://cursor.com); see the
 Product CLI binaries ship on **GitHub Releases**. These crates ship on
 **crates.io**:
 
-| Crate               | Role                                                                                                      |
-| ------------------- | --------------------------------------------------------------------------------------------------------- |
-| `uffda-heap-derive` | GC derive macros                                                                                          |
-| `uffda-heap`        | Collector heap                                                                                            |
-| `uffda-build`       | `build.rs` helper that embeds unmodified `.uff.ast` codec bytes only                                      |
-| `uffda-codec`       | Standalone strict reader/writer, streaming framing and owned native values                                |
+| Crate               | Role                                                                                                       |
+| ------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `uffda-heap-derive` | GC derive macros                                                                                           |
+| `uffda-heap`        | Collector heap                                                                                             |
+| `uffda-build`       | `build.rs` helper that embeds unmodified `.uff.ast` codec bytes only                                       |
+| `uffda-codec`       | Standalone strict reader/writer, streaming framing and owned native values                                 |
 | `uffda-runtime`     | Runtime library; includes `embed::rust` for AST + native `ModuleDeclaration` output from a host `build.rs` |
 
 CI publishes them from `.github/workflows/publish.yml` using **OIDC trusted

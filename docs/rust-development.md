@@ -263,23 +263,23 @@ shape.
 
 #### Crates to depend on (and why)
 
-| Crate | Role for a DSL host |
-| ----- | ------------------- |
-| **`uffda-runtime`** | Primary library: resolver, `CompiledModuleGraph`, `Runtime`, codec adapters, **`embed::rust`**. Use as a normal dependency **and** a build-dependency when embedding. |
-| `uffda-build` | Optional. Embeds unmodified `.uff.ast` bytes only (`DECLARATIONS` for `insert_declaration_codec_source`). Prefer `embed::rust` when you want AST **plus** native constructors. |
-| `uffda-codec` / `uffda-heap` | Transitive via `uffda-runtime`. Depend directly only for standalone codec I/O or heap experiments. |
-| `url`, `serde_json` | Typical peers for module URLs and JSON AST interchange. |
+| Crate                        | Role for a DSL host                                                                                                                                                            |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **`uffda-runtime`**          | Primary library: resolver, `CompiledModuleGraph`, `Runtime`, codec adapters, **`embed::rust`**. Use as a normal dependency **and** a build-dependency when embedding.          |
+| `uffda-build`                | Optional. Embeds unmodified `.uff.ast` bytes only (`DECLARATIONS` for `insert_declaration_codec_source`). Prefer `embed::rust` when you want AST **plus** native constructors. |
+| `uffda-codec` / `uffda-heap` | Transitive via `uffda-runtime`. Depend directly only for standalone codec I/O or heap experiments.                                                                             |
+| `url`, `serde_json`          | Typical peers for module URLs and JSON AST interchange.                                                                                                                        |
 
 #### Your `.uff` vs Uffda's `embed-languages` feature
 
 Two different things:
 
-1. **Embed your own grammar** — Compile *your* `.uff` with `uffda compile` to
-   *your* `.uff.ast` tree, then call `uffda_runtime::embed::rust` from *your*
+1. **Embed your own grammar** — Compile _your_ `.uff` with `uffda compile` to
+   _your_ `.uff.ast` tree, then call `uffda_runtime::embed::rust` from _your_
    `build.rs` on that tree. That is how an upstream layer such as **Kith** (or
    Coleslaw) puts its Uffda grammar into its crate. You never need Uffda's
    product feature flag for that.
-2. **`embed-languages` on `uffda-runtime`** — A Cargo feature of *this*
+2. **`embed-languages` on `uffda-runtime`** — A Cargo feature of _this_
    repository only. It embeds **Uffda's built-in grammars** from `./bin` so the
    **`uffda` product CLI** can ship them. Downstream DSL crates should leave it
    off: enabling it does not embed your language; it pulls Uffda's product ASTs.
@@ -341,7 +341,7 @@ API detail: docs.rs
 [`src/build/README.md`](../src/build/README.md), crate root rustdoc on
 `uffda-runtime`.
 
-Library builds of *this* repository default to **no** product grammars. Enable
+Library builds of _this_ repository default to **no** product grammars. Enable
 `--features embed-languages` (CI, `cargo xtask`, `cargo build-uffda`) so the
 product `uffda` binary embeds `bin/ast/src/lang/`.
 
