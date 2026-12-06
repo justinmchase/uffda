@@ -18,7 +18,7 @@
 //!    call into this library.
 //! 4. `include!` the generated file from `OUT_DIR` and register either the
 //!    embedded AST codecs or the native [`ModuleDeclaration`]
-//!    values with a [`Resolver`].
+//!    values with a [`crate::resolver::Resolver`].
 //!
 //! Prefer [`rust`] over codec-only embedding (`uffda-build::embed`) when you want
 //! both the original AST **and** generated native constructors in the same
