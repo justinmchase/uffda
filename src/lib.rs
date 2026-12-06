@@ -25,12 +25,28 @@
 //! | `uffda-build` | Optional. Codec-only `include_str!` embed of `.uff.ast` bytes (no native constructors). |
 //! | `uffda-codec` / `uffda-heap` | Pulled in by `uffda-runtime`; depend directly only for standalone codec or heap use. |
 //!
-//! Do **not** enable this repo's `embed-languages` feature in a downstream DSL:
-//! that feature embeds *Uffda's* product grammars for the `uffda` CLI.
+//! ### Your grammar vs Uffda's `embed-languages` feature
+//!
+//! - **Embed your own `.uff`:** compile *your* sources to `.uff.ast`, then call
+//!   [`embed::rust`] on *that* artifact tree from *your* `build.rs`. That is
+//!   how a layer such as Kith (or Coleslaw) gets its grammar into its crate.
+//! - **Do not enable `uffda-runtime`'s `embed-languages` feature** in a
+//!   downstream crate. That Cargo feature exists only so the **`uffda` product
+//!   CLI** can ship Uffda's built-in grammars from this repository's `./bin`.
+//!   It does not embed *your* language; turning it on pulls Uffda's product
+//!   ASTs, not yours.
+//!
+//! ### Languages are layers
+//!
+//! A mid-level language (Kith is the example) is itself a layer: it embeds its
+//! Uffda grammar as above, then applies the **same compile-to-disk + build-hook
+//! embed** pattern to **its own** AST (for example `.kith` artifacts). Document
+//! and expose that hook (library API + docs) so a higher-level language can
+//! embed and consume the layer the same way this crate exposes [`embed::rust`].
 //!
 //! ## Host CLI pattern
 //!
-//! - Ship a dedicated binary (`my-dsl`, `cslw`, …) with commands that fit your
+//! - Ship a dedicated binary (`kith`, `cslw`, …) with commands that fit your
 //!   language (often parse / check / run).
 //! - At startup (or first use): register embedded modules on a
 //!   [`resolver::Resolver`] (`insert_declaration` from

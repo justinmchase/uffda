@@ -28,6 +28,12 @@
 //! include. Use `uffda-build` only when you intentionally embed unmodified codec
 //! bytes and decode them yourself later.
 //!
+//! Call this on **your** `.uff.ast` tree. Do not enable `uffda-runtime`'s
+//! `embed-languages` feature to “get a grammar” — that feature only ships
+//! Uffda's product grammars for the `uffda` CLI. If your crate is itself a
+//! language layer (for example Kith), repeat compile-to-disk + a documented
+//! embed hook for **your** AST so higher languages can embed you the same way.
+//!
 //! # What the generated Rust contains
 //!
 //! - **`DECLARATIONS`**: original `.uff.ast` text via `include_str!` (logical

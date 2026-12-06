@@ -258,13 +258,39 @@ and crates.io. The product CLI is **yours**; the published `uffda` CLI is the
 | `uffda-codec` / `uffda-heap` | Transitive via `uffda-runtime`. Depend directly only for standalone codec I/O or heap experiments. |
 | `url`, `serde_json` | Typical peers for module URLs and JSON AST interchange. |
 
-Do **not** turn on this repository's `embed-languages` feature in a downstream
-DSL crate — that embeds *Uffda's* built-in grammars for the `uffda` product CLI.
+#### Your `.uff` vs Uffda's `embed-languages` feature
+
+Two different things:
+
+1. **Embed your own grammar** — Compile *your* `.uff` with `uffda compile` to
+   *your* `.uff.ast` tree, then call `uffda_runtime::embed::rust` from *your*
+   `build.rs` on that tree. That is how an upstream layer such as **Kith** (or
+   Coleslaw) puts its Uffda grammar into its crate. You never need Uffda's
+   product feature flag for that.
+2. **`embed-languages` on `uffda-runtime`** — A Cargo feature of *this*
+   repository only. It embeds **Uffda's built-in grammars** from `./bin` so the
+   **`uffda` product CLI** can ship them. Downstream DSL crates should leave it
+   off: enabling it does not embed your language; it pulls Uffda's product ASTs.
+
+#### Languages are layers (expose the same hook upward)
+
+A mid-level language is a **layer**, not a leaf. After it embeds its Uffda
+`.uff` grammar as above, it should follow the **same compile-to-disk +
+build-hook embed** pattern for **its own** AST (for example Kith compiling to
+`.kith` artifacts and offering a library embed API for those). Document and
+publish that hook so a higher-level language can embed and consume the layer the
+way hosts consume `uffda_runtime::embed::rust`.
+
+```text
+Uffda (.uff → .uff.ast → embed::rust)
+   └─ Kith (embeds Uffda grammar; .kith → its own embed hook)
+         └─ Coleslaw / other hosts (embed Kith the same way)
+```
 
 #### Host CLI patterns
 
-- **Own binary and UX** — e.g. `my-dsl parse|check|run`, not wrapping `uffda`
-  as the end-user tool. Use `uffda` at **build** time to compile `.uff`.
+- **Own binary and UX** — e.g. `kith` / `cslw` `parse|check|run`, not wrapping
+  `uffda` as the end-user tool. Use `uffda` at **build** time to compile `.uff`.
 - **Embed once per host build** — `build.rs` → `OUT_DIR/languages.rs` →
   `include!`. Register with `insert_declaration` (native) or
   `insert_declaration_codec_source` (codec table).
