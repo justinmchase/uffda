@@ -148,6 +148,12 @@ compiled `.uff.ast` AST without a separate unpublished transform tool.
   unmodified records remain available) **and** generated native Rust that
   constructs the corresponding `ModuleDeclaration` values without decoding the
   codec at the call site.
+- Each generated function MUST be at most 200 lines, including its signature.
+  `native_declaration_N` MUST call helpers for that module's documents and MUST
+  NOT inline every `DataDocument::from_nodes` into one function. A node list
+  that would exceed the cap MUST be concatenated from smaller functions into
+  the same `from_nodes` call, preserving node order and the root index. The
+  constructed values MUST be the values one inline constructor would build.
 - Dynamic parse of host input, host/native imports, and recovery remain runtime
   concerns; this chapter does not require ahead-of-time native matchers for
   those.
