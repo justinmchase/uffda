@@ -245,6 +245,9 @@ shape.
    **not** run Uffda's `build.rs` as your hook — you call the library.  
    Generated Rust keeps the **original AST** (`DECLARATIONS` + `include_str!`)
    **and** **native** `ModuleDeclaration` constructors (`native_declarations()`).
+   Each generated function is at most 200 lines: `native_declaration_N` calls
+   per-document helpers, and a long node list is concatenated into one
+   `from_nodes` call.
    Optional: you may instead run from disk AST or from source with the same
    resolver/runtime APIs.
 

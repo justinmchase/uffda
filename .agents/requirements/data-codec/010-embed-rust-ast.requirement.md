@@ -25,6 +25,10 @@ Expected behavior:
 - The generated Rust MUST also define native constructors that return
   `ModuleDeclaration` values for those artifacts without calling codec decode at
   the construction call site.
+- Each generated function MUST be at most 200 lines, including its signature.
+  `native_declaration_N` MUST NOT inline every document of that module. Node
+  lists that do not fit MUST be split across functions that concatenate into
+  the same `DataDocument::from_nodes` call, preserving order and root index.
 - Missing codec artifacts or non-`.uff.ast` trees MUST fail explicitly. JSON
   declaration artifacts MUST NOT be accepted.
 - `uffda compile` MUST still emit `.uff.ast` on disk; this embed path consumes
@@ -34,4 +38,5 @@ Postconditions:
 
 - A host crate can `include!` the generated file and register either the
   embedded AST codecs or the native `ModuleDeclaration` values.
-- Tests: `src/embed.rs` (`req_data_codec_010_*`).
+- Tests: `src/embed.rs` (`req_data_codec_010_*`), including
+  `req_data_codec_010_embed_rust_bounds_generated_function_lines`.
