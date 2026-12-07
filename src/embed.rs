@@ -283,18 +283,10 @@ struct ModuleEmit {
     declaration: ModuleDeclaration,
 }
 
+#[derive(Default)]
 struct Emitter {
     helpers: String,
     seq: usize,
-}
-
-impl Default for Emitter {
-    fn default() -> Self {
-        Self {
-            helpers: String::new(),
-            seq: 0,
-        }
-    }
 }
 
 impl Emitter {
@@ -354,7 +346,7 @@ impl Emitter {
             self.write_vec(&part, item_ty, group)?;
             parts.push(format!("{part}()"));
         }
-        self.write_extend(&name, item_ty, &parts)
+        self.write_extend(name, item_ty, &parts)
     }
 
     fn write_extend(&mut self, name: &str, item_ty: &str, parts: &[String]) -> Result<(), Error> {
@@ -727,65 +719,63 @@ mod tests {
         assert_eq!(generated.matches("rule-node-").count(), 400);
         assert_eq!(generated.matches("import-node-").count(), 250);
     }
-}
 
-#[cfg(test)]
-fn generated_function_lines(source: &str) -> Vec<(String, usize)> {
-    let lines: Vec<&str> = source.lines().collect();
-    let mut functions = Vec::new();
-    let mut index = 0;
-    while index < lines.len() {
-        let line = lines[index];
-        if line.starts_with("fn ") || line.starts_with("pub fn ") {
-            let start = index;
-            let mut depth = 0i32;
-            let mut seen = false;
-            while index < lines.len() {
-                for ch in lines[index].chars() {
-                    if ch == '{' {
-                        depth += 1;
-                        seen = true;
-                    } else if ch == '}' {
-                        depth -= 1;
+    fn generated_function_lines(source: &str) -> Vec<(String, usize)> {
+        let lines: Vec<&str> = source.lines().collect();
+        let mut functions = Vec::new();
+        let mut index = 0;
+        while index < lines.len() {
+            let line = lines[index];
+            if line.starts_with("fn ") || line.starts_with("pub fn ") {
+                let start = index;
+                let mut depth = 0i32;
+                let mut seen = false;
+                while index < lines.len() {
+                    for ch in lines[index].chars() {
+                        if ch == '{' {
+                            depth += 1;
+                            seen = true;
+                        } else if ch == '}' {
+                            depth -= 1;
+                        }
+                    }
+                    index += 1;
+                    if seen && depth == 0 {
+                        break;
                     }
                 }
+                let name = line.split('(').next().unwrap_or(line).to_string();
+                functions.push((name, index - start));
+            } else {
                 index += 1;
-                if seen && depth == 0 {
-                    break;
+            }
+        }
+        functions
+    }
+
+    fn function_body(source: &str, signature_prefix: &str) -> String {
+        let lines: Vec<&str> = source.lines().collect();
+        let start = lines
+            .iter()
+            .position(|line| line.starts_with(signature_prefix))
+            .unwrap_or_else(|| panic!("missing {signature_prefix}"));
+        let mut depth = 0i32;
+        let mut seen = false;
+        let mut end = start;
+        while end < lines.len() {
+            for ch in lines[end].chars() {
+                if ch == '{' {
+                    depth += 1;
+                    seen = true;
+                } else if ch == '}' {
+                    depth -= 1;
                 }
             }
-            let name = line.split('(').next().unwrap_or(line).to_string();
-            functions.push((name, index - start));
-        } else {
-            index += 1;
-        }
-    }
-    functions
-}
-
-#[cfg(test)]
-fn function_body(source: &str, signature_prefix: &str) -> String {
-    let lines: Vec<&str> = source.lines().collect();
-    let start = lines
-        .iter()
-        .position(|line| line.starts_with(signature_prefix))
-        .unwrap_or_else(|| panic!("missing {signature_prefix}"));
-    let mut depth = 0i32;
-    let mut seen = false;
-    let mut end = start;
-    while end < lines.len() {
-        for ch in lines[end].chars() {
-            if ch == '{' {
-                depth += 1;
-                seen = true;
-            } else if ch == '}' {
-                depth -= 1;
+            end += 1;
+            if seen && depth == 0 {
+                break;
             }
         }
-        end += 1;
-        if seen && depth == 0 {
-            break;
-        }
+        lines[start..end].join("\n")
     }
-    lines[start..end].join("\n")
 }
