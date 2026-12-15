@@ -144,6 +144,9 @@ Normative key words in this chapter use the conventions defined in the
 ## Failure and rollback contract
 
 - Failed release publication MUST fail the release workflow deterministically.
+- When `npx jsr publish` exits non-zero, the Publish workflow's JSR job MUST
+  fail with that command's exit status. The job MUST NOT report success because
+  the publish command was tested in a conditional.
 - If a release artifact is invalid, rollback/reissue policy MUST be explicit and
   operator-visible.
 
