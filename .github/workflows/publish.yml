@@ -126,10 +126,12 @@ jobs:
           delay=30
           for i in $(seq 1 "$attempts"); do
             echo "JSR publish attempt ${i}/${attempts}"
-            if npx jsr publish; then
+            # A failed command in `if` leaves $? as 0 after `fi` when `set -e` is on.
+            status=0
+            npx jsr publish || status=$?
+            if [[ "$status" -eq 0 ]]; then
               exit 0
             fi
-            status=$?
             if [[ "$i" -eq "$attempts" ]]; then
               echo "JSR publish failed after ${attempts} attempts (last exit ${status})" >&2
               exit "$status"
